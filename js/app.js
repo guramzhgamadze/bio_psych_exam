@@ -962,7 +962,8 @@ function buildResultsScreen() {
     return buildMCQResultCard(q, sel, ans, status);
   }).join('');
 
-  const pct = mcqs.length ? Math.round(correct / mcqs.length * 100) : null;
+  const keyed = mcqs.filter(q => q.answer).length;   // questions without a key are not scored
+  const pct = keyed ? Math.round(correct / keyed * 100) : null;
   const col = pct === null ? 'var(--muted)' : pct >= 80 ? 'var(--green)' : pct >= 55 ? '#e08800' : 'var(--red)';
 
   const summaryHtml = hasKey ? `
@@ -1002,9 +1003,10 @@ function buildMCQResultCard(q, sel, ans, status) {
     if (ch.includes(')')) { const i=ch.indexOf(')'); k=ch.slice(0,i).trim(); v=ch.slice(i+1).trim(); }
     else if (ch && 'აბგდ'.includes(ch[0])) { k=ch[0]; v=ch.slice(1).replace(/^[)\s]+/,''); }
     const isCorrect = ans && mcqIsCorrect(k, ans);
-    const isWrong   = k === sel && !mcqIsCorrect(sel, ans);
+    // Without a key (answer === null) nothing is right or wrong: the choice is only marked.
+    const isWrong   = ans && k === sel && !mcqIsCorrect(sel, ans);
     const cls = isCorrect ? 'res-opt-correct' : isWrong ? 'res-opt-wrong' : '';
-    const icon = isCorrect ? '✓ ' : isWrong ? '✗ ' : '';
+    const icon = isCorrect ? '✓ ' : isWrong ? '✗ ' : (!ans && k === sel) ? '• ' : '';
     return `<div class="res-opt ${cls}"><span class="res-opt-k">${k}</span><span>${icon}${v}</span></div>`;
   }).join('');
   const tbl = q.table ? buildTableResult(q, sel, ans) : '';
@@ -1017,7 +1019,7 @@ function buildMCQResultCard(q, sel, ans, status) {
       <div class="res-q-head">
         <span class="res-q-num">${q.num}</span>
         <span class="res-q-text-short">${q.text.slice(0,80)}${q.text.length>80?'…':''}</span>
-        ${ans ? `<span class="res-badge ${badgeCls}">${badge}</span>` : ''}
+        ${ans ? `<span class="res-badge ${badgeCls}">${badge}</span>` : `<span class="res-badge res-badge-skip">არ ითვლება</span>`}
       </div>
       <details class="res-details">
         <summary>დეტალების ნახვა</summary>
@@ -1265,6 +1267,20 @@ function goHome() {
     }
   }, { passive: true });
 })();
+
+/* ── Source links ──────────────────────────────────────────────────────── */
+// A source link (a.src: book page or slide in the reader) always opens in a new tab. target="_blank" alone is
+// not honoured everywhere (some built-in browsers and app views open it in the same tab), so a plain click
+// opens the tab itself; when the browser refuses the new tab, the link works as an ordinary link.
+document.addEventListener('click', function (e) {
+  const a = e.target.closest ? e.target.closest('a.src') : null;
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const w = window.open(a.href, '_blank');
+  if (w) {
+    try { w.opener = null; } catch (err) { /* the new tab belongs to another origin */ }
+    e.preventDefault();
+  }
+});
 
 /* ── Bootstrap ─────────────────────────────────────────────────────────── */
 window.addEventListener('DOMContentLoaded', () => {

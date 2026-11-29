@@ -13,14 +13,22 @@ Item syntax:
   * option        correct option                A: text   model answer
   - option        wrong option                  E: text   explanation (shown after the exam)
   N: text         note about a corrected answer key (appended to the explanation)
-  {p:110} / {p:110-111} in E/N/A → "გვ. 110 (ახ. 155)" — Ioseliani, original page (typeset edition page).
-  **text** in E/N/A → bold.
+  U: text         why the answer is not known. Such an item has no correct option: it is shown
+                  with a warning, its answer is null and it is worth 0 points
+  {p:110} / {p:110-111} in E/N/A/U → "გვ. 110 (ახ. 155)" — Ioseliani, original page (typeset edition page).
+                  It becomes a link to that place of the new version in the locked source reader (wyaro/):
+                  the page and the marked lines come from marks.json (make_marks.py), else the first page.
+  „deck“, სლ. N in E/N/A/U → every number links to that slide (tools/srcrefs.py lists the decks).
+  **text** in E/N/A/U → bold.
 The script stops on any malformed item, unknown id or duplicate option, and prints a summary.
 """
 import json
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import srcrefs  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 TOOLS = Path(__file__).parent
@@ -29,6 +37,8 @@ LETTERS = "აბგდევზ"
 TITLE = "ბიოლოგიური ფსიქოლოგია"
 
 pagemap = {int(k): v for k, v in json.loads((TOOLS / "pagemap.json").read_text(encoding="utf-8")).items()}
+MARKS_FILE = TOOLS / "marks.json"
+marks = json.loads(MARKS_FILE.read_text(encoding="utf-8")) if MARKS_FILE.exists() else {}
 
 
 def new_first(p):
@@ -49,19 +59,29 @@ def pm_keys():
     return pagemap.keys()
 
 
-def pages(match):
-    a = int(match.group(1))
-    b = int(match.group(2)) if match.group(2) else a
-    na, nb = new_first(a), new_last(b)
+def new_span(a, b):
+    return new_first(a), new_last(b)
+
+
+def page_label(a, b):
+    na, nb = new_span(a, b)
     orig = f"{a}" if a == b else f"{a}–{b}"
     new = f"{na}" if na == nb else f"{na}–{nb}"
     return f"გვ. {orig} (ახ. {new})"
 
 
-def expand(text):
-    """Page tokens -> "გვ. 110 (ახ. 155)"; **bold** -> <strong>bold</strong>."""
-    text = re.sub(r"\{p:(\d+)(?:-(\d+))?\}", pages, text)
-    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+def expand(text, where=None):
+    """Page tokens -> linked "გვ. 110 (ახ. 155)"; deck slides -> links; **bold** -> <strong>bold</strong>.
+    where = "<id>|<field>" names the text for marks.json."""
+    out, last = "", 0
+    for n, s, e, a, b in srcrefs.book_refs(text):
+        na, nb = new_span(a, b)
+        page, rects = marks.get(f"{where}|{n}", [na, ""]) if where else [na, ""]
+        out += text[last:s] + (f'<a class="src" href="{srcrefs.READER}#iosn-{page}{rects}" target="_blank" rel="noopener" '
+                               f'title="იოსელიანი, ახალი ვერსია, გვ. {page}">{page_label(a, b)}</a>')
+        last = e
+    out = srcrefs.link_decks(out + text[last:])
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
 
 
 def fail(msg):
@@ -82,13 +102,13 @@ for path in sorted(TOOLS.glob("bank_*.txt")):
             iid = line[1:].strip()
             if iid in items:
                 fail(f"{where}: duplicate id @{iid}")
-            cur = {"id": iid, "where": where, "q": [], "o": [], "a": [], "e": [], "n": [], "opts": []}
+            cur = {"id": iid, "where": where, "q": [], "o": [], "a": [], "e": [], "n": [], "u": [], "opts": []}
             items[iid] = cur
             continue
         if cur is None:
             fail(f"{where}: text outside an item")
         tag, _, rest = line.partition(" ")
-        if line.startswith(("Q:", "O:", "A:", "E:", "N:")):
+        if line.startswith(("Q:", "O:", "A:", "E:", "N:", "U:")):
             key = line[0].lower()
             cur[key].append(line[2:].strip())
         elif tag in ("*", "-"):
@@ -103,7 +123,9 @@ for iid, it in items.items():
     if it["q"]:
         if len(it["opts"]) < 2:
             fail(f"{w}: @{iid} has fewer than 2 options")
-        if not any(c for _, c in it["opts"]):
+        if it["u"] and any(c for _, c in it["opts"]):
+            fail(f"{w}: @{iid} has U: (answer not known) and a correct option")
+        if not it["u"] and not any(c for _, c in it["opts"]):
             fail(f"{w}: @{iid} has no correct option")
         texts = [t for t, _ in it["opts"]]
         if len(set(texts)) != len(texts):
@@ -115,16 +137,20 @@ for iid, it in items.items():
             fail(f"{w}: @{iid} open question needs exactly one A:")
         if it["opts"]:
             fail(f"{w}: @{iid} open question has options")
-    if len(it["e"]) > 1 or len(it["n"]) > 1:
-        fail(f"{w}: @{iid} has more than one E: or N:")
+        if it["u"]:
+            fail(f"{w}: @{iid} open question has U:")
+    if len(it["e"]) > 1 or len(it["n"]) > 1 or len(it["u"]) > 1:
+        fail(f"{w}: @{iid} has more than one E:, N: or U:")
 
 
 def explain(it):
     parts = []
     if it["e"]:
-        parts.append(expand(it["e"][0]))
+        parts.append(expand(it["e"][0], it["id"] + "|E"))
     if it["n"]:
-        parts.append("⚠️ გასაღების შესწორება: " + expand(it["n"][0]))
+        parts.append("⚠️ გასაღების შესწორება: " + expand(it["n"][0], it["id"] + "|N"))
+    if it["u"]:
+        parts.append("⚠️ პასუხი დაუდასტურებელია. " + expand(it["u"][0], it["id"] + "|U"))
     return "<br>".join(parts) or None
 
 
@@ -176,15 +202,18 @@ for p in papers:
             q["type"] = "mcq"
             q["text"] = it["q"][0]
             q["choices"] = [f"{LETTERS[i]}) {t}" for i, (t, _) in enumerate(it["opts"])]
-            q["answer"] = "|".join(LETTERS[i] for i, (_, c) in enumerate(it["opts"]) if c)
+            q["answer"] = "|".join(LETTERS[i] for i, (_, c) in enumerate(it["opts"]) if c) or None
             q["single_answer"] = None
+            if it["u"]:
+                q["score"] = 0
+                q["note"] = "ამ კითხვის პასუხი არც წიგნშია და არც ლექტორის პრეზენტაციებში. ქულა არ ითვლება."
         else:
             n_open += 1
             q["type"] = "open"
             q["text"] = it["o"][0]
             q["choices"] = None
             q["answer"] = None
-            q["single_answer"] = expand(it["a"][0])
+            q["single_answer"] = expand(it["a"][0], it["id"] + "|A")
             q["score"] = p["open_score"]
         qs.append(q)
     # 1.5 min per test, 2 min per point of an open question
@@ -215,6 +244,7 @@ unused = sorted(set(items) - used)
 mcq = sum(1 for it in items.values() if it["q"])
 multi = [iid for iid, it in items.items() if it["q"] and sum(c for _, c in it["opts"]) > 1]
 notes = [iid for iid, it in items.items() if it["n"]]
+unkeyed = [iid for iid, it in items.items() if it["u"]]
 disputed = [iid for iid, it in items.items() if it["e"] and "სადავოა" in it["e"][0]]
 print(f"bank: {n_items} items ({mcq} multiple-choice, {n_items - mcq} open); papers: {len(papers)}")
 for p in papers:
@@ -225,5 +255,6 @@ for p in papers:
 print("unused items:", unused or "none")
 print("multi-answer:", multi)
 print("key corrections (N:):", len(notes), notes)
+print("answer not known (U:):", unkeyed or "none")
 print("disputed:", disputed)
 print("written:", out, out.stat().st_size, "bytes")

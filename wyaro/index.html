@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>წყაროები</title>
+<style>
+:root {
+  --bg: #e9ebef;
+  --panel: #ffffff;
+  --ink: #1c2430;
+  --muted: #5b6675;
+  --line: #d3d8e0;
+  --accent: #1f3a5f;
+  --accent-ink: #ffffff;
+  --mark: rgba(255, 214, 64, .48);
+  --mark-edge: #d99a00;
+  --danger: #a3241b;
+  --shadow: 0 1px 3px rgba(20, 30, 50, .18);
+  --zoom: 1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181d;
+    --panel: #20252c;
+    --ink: #e7eaef;
+    --muted: #a3adba;
+    --line: #363d47;
+    --accent: #8db4e2;
+    --accent-ink: #10151c;
+    --danger: #ff9a90;
+    --shadow: 0 1px 4px rgba(0, 0, 0, .6);
+  }
+  .page img { filter: brightness(.93); }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 64px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 "Noto Sans Georgian", "Sylfaen", "Segoe UI", system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button {
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+
+#bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+#bar[hidden] { display: none; }
+#ttl {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jump { display: flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--muted); }
+#num {
+  width: 4.2em;
+  min-height: 40px;
+  padding: 0 6px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+#doc { padding: 12px 0 40vh; overflow-x: auto; }
+.page {
+  position: relative;
+  width: calc(min(900px, 100vw - 24px) * var(--zoom));
+  margin: 0 auto 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.page img { display: block; width: 100%; height: 100%; }
+.page .tag {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #3c4654;
+  background: rgba(255, 255, 255, .82);
+}
+.page .state { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; color: #5b6675; }
+.hl {
+  position: absolute;
+  background: var(--mark);
+  border-left: 4px solid var(--mark-edge);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: flash 1.6s ease-out 1;
+}
+@keyframes flash { 0% { background: rgba(255, 170, 0, .85); } 100% { background: var(--mark); } }
+@media (prefers-reduced-motion: reduce) { .hl { animation: none; } }
+
+.card {
+  width: min(560px, 100vw - 32px);
+  margin: 8vh auto;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.card h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
+.card h2 { margin: 20px 0 6px; font-size: 16px; color: var(--muted); }
+.card p { margin: 8px 0; }
+.small { font-size: 14px; color: var(--muted); }
+.row { display: flex; gap: 8px; margin-top: 14px; }
+.row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.primary { padding: 0 18px; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.err { min-height: 1.5em; color: var(--danger); }
+ul.lib { list-style: none; margin: 0; padding: 0; }
+ul.lib a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); text-decoration: none; }
+ul.lib span { color: var(--muted); white-space: nowrap; }
+@media (max-width: 560px) {
+  #bar { gap: 4px; padding: 6px 8px; }
+  .wide { display: none; }
+  #num { width: 3.4em; }
+}
+</style>
+</head>
+<body>
+<header id="bar" hidden>
+  <button id="home" type="button" aria-label="ყველა წყარო" title="ყველა წყარო">☰</button>
+  <div id="ttl"></div>
+  <button id="prev" type="button" aria-label="წინა გვერდი" title="წინა გვერდი">‹</button>
+  <label class="jump"><span id="unit" class="wide"></span><input id="num" inputmode="numeric" aria-label="გვერდის ნომერი"><span id="of"></span></label>
+  <button id="next" type="button" aria-label="შემდეგი გვერდი" title="შემდეგი გვერდი">›</button>
+  <button id="less" class="wide" type="button" aria-label="შემცირება" title="შემცირება">−</button>
+  <button id="more" class="wide" type="button" aria-label="გადიდება" title="გადიდება">+</button>
+</header>
+<main id="main"></main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const main = $('main');
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  let manifest = null;
+  let key = null;
+  let cur = null;          // { src, page }
+  const loaded = new Map();
+
+  /* ── small store: the opened key stays on this device ── */
+  const idb = () => new Promise((ok, no) => {
+    const r = indexedDB.open('wyaro', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+  const kv = async (mode, fn) => {
+    const db = await idb();
+    return new Promise((ok, no) => {
+      const tx = db.transaction('kv', mode);
+      const rq = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => { db.close(); ok(rq && rq.result); };
+      tx.onerror = () => { db.close(); no(tx.error); };
+    });
+  };
+  const load = async k => { try { return await kv('readonly', s => s.get(k)); } catch { return undefined; } };
+  const save = async (k, v) => { try { await kv('readwrite', s => s.put(v, k)); } catch { /* private window: ask again next time */ } };
+  const drop = async k => { try { await kv('readwrite', s => s.delete(k)); } catch { /* nothing stored */ } };
+
+  /* ── key ── */
+  const clean = code => {
+    const k = /#k=([^#&\s]+)/.exec(code);          // a pasted unlock link
+    return (k ? decodeURIComponent(k[1]) : code).toUpperCase().replace(/[^0-9A-Z]/g, '');
+  };
+  async function derive(code) {
+    const raw = await crypto.subtle.importKey('raw', enc.encode(clean(code)), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: bytes(manifest.salt), iterations: manifest.iter },
+      raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  }
+  async function open(k, buf, label) {
+    const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc.encode(label) }, k, b.slice(12));
+  }
+  async function fits(k) {
+    try { return dec.decode(await open(k, bytes(manifest.check), 'check')) === 'wyaro'; } catch { return false; }
+  }
+  async function unlock(code) {
+    if (clean(code).length < 12) return false;
+    const k = await derive(code);
+    if (!await fits(k)) return false;
+    key = k;
+    await save('key:' + manifest.salt, k);
+    return true;
+  }
+
+  /* ── address: #<source>-<page>~x.y.w.h~<page>:x.y.w.h (thousandths of the page) ── */
+  function parse(hash) {
+    const m = /^#([a-z0-9]+)-(\d+)((?:~(?:\d+:)?\d+\.\d+\.\d+\.\d+)*)$/.exec(hash);
+    if (!m) return null;
+    const src = sources().find(s => s.id === m[1]);
+    const page = +m[2];
+    if (!src || page < 1 || page > src.n) return null;
+    const rects = m[3].split('~').filter(Boolean).map(t => {
+      const [a, b] = t.includes(':') ? t.split(':') : [page, t];
+      const [x, y, w, h] = b.split('.').map(Number);
+      return { page: +a, x, y, w, h };
+    });
+    return { src, page, rects };
+  }
+  const sources = () => manifest.courses.flatMap(c => c.sources);
+
+  /* ── pages ── */
+  const dim = (src, n) => src.odd[n] || src.dim;
+  async function show(box, src, n) {
+    const id = src.id + '/' + n;
+    if (loaded.has(id)) return;
+    loaded.set(id, null);
+    const state = box.querySelector('.state');
+    state.textContent = 'იტვირთება…';
+    try {
+      const r = await fetch('p/' + id + '.bin');
+      if (!r.ok) throw new Error(r.status);
+      const plain = await open(key, await r.arrayBuffer(), id);
+      const url = URL.createObjectURL(new Blob([plain], { type: 'image/webp' }));
+      loaded.set(id, url);
+      const img = new Image();
+      img.alt = src.short + ', ' + src.unit + ' ' + n;
+      img.src = url;
+      await img.decode();
+      if (!box.isConnected) return;
+      state.remove();
+      box.prepend(img);
+    } catch (e) {
+      loaded.delete(id);
+      state.textContent = 'გვერდი ვერ ჩაიტვირთა.';
+      const again = document.createElement('button');
+      again.textContent = 'თავიდან';
+      again.onclick = () => show(box, src, n);
+      state.append(again);
+    }
+  }
+  function freeFar(n) {
+    for (const [id, url] of loaded) {
+      const p = +id.split('/')[1];
+      if (url && Math.abs(p - n) > 14) {
+        const box = $('p' + p);
+        const img = box && box.querySelector('img');
+        if (img) {
+          img.remove();
+          const st = document.createElement('div');
+          st.className = 'state';
+          box.prepend(st);
+        }
+        URL.revokeObjectURL(url);
+        loaded.delete(id);
+      }
+    }
+  }
+  let near = null;
+  let where = null;
+  function view(t) {
+    if (!cur || cur.src !== t.src) build(t.src);
+    document.querySelectorAll('.hl').forEach(h => h.remove());
+    for (const r of t.rects) {
+      const box = $('p' + r.page);
+      if (!box) continue;
+      const h = document.createElement('div');
+      h.className = 'hl';
+      h.style.cssText = `left:${r.x / 10}%;top:${r.y / 10}%;width:${r.w / 10}%;height:${r.h / 10}%`;
+      box.append(h);
+    }
+    const first = t.rects[0] ? t.rects[0].page : t.page;
+    goTo(first, t.rects[0]);
+    title(first);
+  }
+  function build(src) {
+    if (near) near.disconnect();
+    if (where) where.disconnect();
+    for (const url of loaded.values()) if (url) URL.revokeObjectURL(url);
+    loaded.clear();
+    cur = { src, page: 1 };
+    const doc = document.createElement('div');
+    doc.id = 'doc';
+    for (let n = 1; n <= src.n; n++) {
+      const [w, h] = dim(src, n);
+      const box = document.createElement('section');
+      box.className = 'page';
+      box.id = 'p' + n;
+      box.dataset.n = n;
+      box.style.aspectRatio = w + ' / ' + h;
+      box.innerHTML = '<div class="state"></div><div class="tag"></div>';
+      box.querySelector('.tag').textContent = src.unit + ' ' + n;
+      doc.append(box);
+    }
+    main.replaceChildren(doc);
+    $('bar').hidden = false;
+    $('ttl').textContent = src.title;
+    $('ttl').title = src.title;
+    $('unit').textContent = src.unit;
+    $('of').textContent = '/ ' + src.n;
+    near = new IntersectionObserver(es => {
+      for (const e of es) if (e.isIntersecting) show(e.target, src, +e.target.dataset.n);
+    }, { rootMargin: '120% 0px' });
+    where = new IntersectionObserver(es => {
+      for (const e of es) if (e.isIntersecting) title(+e.target.dataset.n);
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    doc.querySelectorAll('.page').forEach(b => { near.observe(b); where.observe(b); });
+  }
+  function goTo(n, rect) {
+    const box = $('p' + n);
+    const top = box.getBoundingClientRect().top + scrollY;
+    const shift = rect ? box.clientHeight * rect.y / 1000 - innerHeight * .28 : -$('bar').offsetHeight - 8;
+    scrollTo({ top: Math.max(0, top + shift) });
+  }
+  function title(n) {
+    cur.page = n;
+    if (document.activeElement !== $('num')) $('num').value = n;
+    document.title = cur.src.short + ', ' + cur.src.unit + ' ' + n;
+    freeFar(n);
+  }
+
+  /* ── screens ── */
+  function card(html) {
+    cur = null;
+    $('bar').hidden = true;
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.innerHTML = html;
+    main.replaceChildren(d);
+    return d;
+  }
+  function library(note) {
+    document.title = 'წყაროები';
+    const d = card('<h1>წყაროები</h1><p class="small" id="note"></p>');
+    d.querySelector('#note').textContent = note || 'აირჩიე ფაილი. ტესტებისა და კონსპექტების ბმულები პირდაპირ საჭირო გვერდს ხსნის.';
+    for (const c of manifest.courses) {
+      const h = document.createElement('h2');
+      h.textContent = c.title;
+      const ul = document.createElement('ul');
+      ul.className = 'lib';
+      for (const s of c.sources) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '#' + s.id + '-1';
+        a.append(s.title);
+        const n = document.createElement('span');
+        n.textContent = s.n + ' ' + s.unit;
+        a.append(n);
+        li.append(a);
+        ul.append(li);
+      }
+      d.append(h, ul);
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.style.cssText = 'margin-top:18px;padding:0 14px';
+    b.textContent = 'კოდის წაშლა ამ მოწყობილობიდან';
+    b.onclick = async () => { await drop('key:' + manifest.salt); key = null; lock(); };
+    d.append(b);
+  }
+  function lock() {
+    document.title = 'წყაროები (დაკეტილია)';
+    const d = card(`<h1>შეიყვანე კოდი</h1>
+      <p>წიგნი და ლექტორის პრეზენტაციები საჯაროდ არ ქვეყნდება, ამიტომ გვერდები კოდით იხსნება. კოდი ამ მოწყობილობაზე ერთხელ გჭირდება.</p>
+      <p class="small">კოდი ან გამხსნელი ბმული ჯგუფელებისგან მიიღე. გამხსნელ ბმულზე დაჭერისას კოდის აკრეფა აღარ დაგჭირდება; ბმული აქაც შეგიძლია ჩასვა.</p>
+      <form><div class="row"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="კოდი" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="primary">გახსნა</button></div><p class="err" id="err" role="alert"></p></form>`);
+    const f = d.querySelector('form');
+    const code = d.querySelector('#code');
+    const err = d.querySelector('#err');
+    code.focus();
+    f.onsubmit = async e => {
+      e.preventDefault();
+      err.textContent = 'ვამოწმებ…';
+      if (await unlock(code.value)) route();
+      else { err.textContent = 'კოდი არასწორია. შეამოწმე და თავიდან სცადე.'; code.select(); }
+    };
+  }
+  function route() {
+    if (!key) return lock();
+    const t = parse(location.hash);
+    if (t) view(t);
+    else library(location.hash.length > 1 ? 'ბმულში მითითებული გვერდი ვერ მოიძებნა. აირჩიე ფაილი.' : '');
+  }
+
+  /* ── controls ── */
+  const step = d => { const n = Math.min(cur.src.n, Math.max(1, cur.page + d)); goTo(n); title(n); };
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
+  $('home').onclick = () => { location.hash = ''; };
+  $('num').onchange = () => {
+    const n = parseInt($('num').value, 10);
+    if (n >= 1 && n <= cur.src.n) { $('num').blur(); goTo(n); title(n); } else $('num').value = cur.page;
+  };
+  let zoom = 1;
+  try { zoom = Math.min(2.5, Math.max(.6, +localStorage.getItem('wyaro_zoom') || 1)); } catch { /* no storage */ }
+  const setZoom = z => {
+    const keep = cur && cur.page;
+    zoom = Math.min(2.5, Math.max(.6, z));
+    document.documentElement.style.setProperty('--zoom', zoom);
+    try { localStorage.setItem('wyaro_zoom', zoom); } catch { /* no storage */ }
+    if (keep) goTo(keep);
+  };
+  $('less').onclick = () => setZoom(zoom - .15);
+  $('more').onclick = () => setZoom(zoom + .15);
+  document.addEventListener('keydown', e => {
+    if (!cur || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'ArrowLeft') step(-1);
+  });
+  addEventListener('hashchange', route);
+
+  /* ── start ── */
+  (async () => {
+    document.documentElement.style.setProperty('--zoom', zoom);
+    if (!window.isSecureContext || !crypto.subtle) {
+      card('<h1>გვერდი ვერ იხსნება</h1><p>ეს მისამართი დაცული არ არის. გახსენი https:// ბმულით.</p>');
+      return;
+    }
+    try {
+      const r = await fetch('manifest.json', { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      manifest = await r.json();
+    } catch {
+      card('<h1>ვერ ჩაიტვირთა</h1><p>შეამოწმე ინტერნეტი და გვერდი განაახლე.</p>');
+      return;
+    }
+    const given = /^#k=(.+)$/.exec(location.hash);
+    if (given) {
+      history.replaceState(null, '', location.pathname);
+      if (await unlock(decodeURIComponent(given[1]))) return route();
+      return lock();
+    }
+    const k = await load('key:' + manifest.salt);
+    if (k && await fits(k)) key = k;
+    route();
+  })();
+})();
+</script>
+</body>
+</html>

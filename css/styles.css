@@ -2095,3 +2095,18 @@ body {
   line-height: 1.5;
   color: #1d2f4f;
 }
+
+/* A page or slide number opens that place of the source in a new tab */
+a.src {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+a.src:hover,
+a.src:focus-visible {
+  text-decoration-style: solid;
+  background: #dbe7fb;
+  border-radius: 3px;
+}
