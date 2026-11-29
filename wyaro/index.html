@@ -143,6 +143,28 @@ a { color: var(--accent); }
 }
 .primary { padding: 0 18px; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .err { min-height: 1.5em; color: var(--danger); }
+.ask { margin: 0; }
+.link {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:hover { text-decoration-thickness: 2px; }
+.askbox {
+  margin-top: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.askbox p { margin: 4px 0; }
+.askbox a { font-weight: 600; overflow-wrap: anywhere; }
+.askbox .copy { min-height: 36px; margin: 6px 0 4px; padding: 0 12px; font-size: 14px; }
 ul.lib { list-style: none; margin: 0; padding: 0; }
 ul.lib a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); text-decoration: none; }
 ul.lib span { color: var(--muted); white-space: nowrap; }
@@ -395,7 +417,9 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     const d = card(`<h1>შეიყვანე კოდი</h1>
       <p>წიგნი და ლექტორის პრეზენტაციები საჯაროდ არ ქვეყნდება, ამიტომ გვერდები კოდით იხსნება. კოდი ამ მოწყობილობაზე ერთხელ გჭირდება.</p>
       <p class="small">კოდი ან გამხსნელი ბმული ჯგუფელებისგან მიიღე. გამხსნელ ბმულზე დაჭერისას კოდის აკრეფა აღარ დაგჭირდება; ბმული აქაც შეგიძლია ჩასვა.</p>
-      <form><div class="row"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="კოდი" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="primary">გახსნა</button></div><p class="err" id="err" role="alert"></p></form>`);
+      <form><div class="row"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="კოდი" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="primary">გახსნა</button></div><p class="err" id="err" role="alert"></p></form>
+      <p class="small ask"><button type="button" class="link" id="ask" aria-expanded="false" aria-controls="askbox">მოითხოვე კოდი</button></p>
+      <div class="askbox small" id="askbox" hidden></div>`);
     const f = d.querySelector('form');
     const code = d.querySelector('#code');
     const err = d.querySelector('#err');
@@ -406,6 +430,43 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
       if (await unlock(code.value)) route();
       else { err.textContent = 'კოდი არასწორია. შეამოწმე და თავიდან სცადე.'; code.select(); }
     };
+    const ask = d.querySelector('#ask');
+    const box = d.querySelector('#askbox');
+    ask.onclick = e => {
+      if (!e.isTrusted) return;                    // a script's click (a bot) does not open it, only a real one
+      if (!box.firstChild) fillAsk(box);
+      box.hidden = !box.hidden;
+      ask.setAttribute('aria-expanded', String(!box.hidden));
+    };
+  }
+  // „მოითხოვე კოდი“: the address to write to for the code. Against address harvesters it is not in the
+  // page in any readable form, not even in parts: its letters are numbers (char code XOR 7, last letter
+  // first), and they are put together only after a real tap, click or key press.
+  const MAIL = [106, 104, 100, 41, 107, 110, 102, 106, 96, 71, 98, 125, 99, 102, 106, 102, 96, 125, 106, 102, 117, 114, 96];
+  const mailAddress = () => String.fromCharCode(...MAIL.map(c => c ^ 7).reverse());
+  function fillAsk(box) {
+    const mail = mailAddress();
+    const p = document.createElement('p');
+    p.append('კოდის მისაღებად მოწერე: ');
+    const a = document.createElement('a');
+    a.href = 'mailto:' + mail + '?subject=' + encodeURIComponent('წყაროების კოდი');
+    a.textContent = mail;
+    p.append(a);
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'copy';
+    copy.textContent = 'მისამართის კოპირება';
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(mail);
+        copy.textContent = 'დაკოპირდა ✓';
+      } catch {
+        getSelection().selectAllChildren(a);       // no clipboard access: select it for copying by hand
+        copy.textContent = 'მისამართი მონიშნულია, დააკოპირე';
+      }
+      setTimeout(() => { copy.textContent = 'მისამართის კოპირება'; }, 2500);
+    };
+    box.append(p, copy);
   }
   function route() {
     if (!key) return lock();
