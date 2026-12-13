@@ -2033,7 +2033,7 @@ const EXAMS = {
   "title": "ბიოლოგიური ფსიქოლოგია",
   "date": "შუალედური 2 · 15 ტესტი (1 ქულა) + 1 თემა (5 ქულა)",
   "maxScore": 20,
-  "duration": "30 წთ",
+  "duration": "2 სთ",
   "logo": null,
   "questions": [
    {
@@ -2394,7 +2394,7 @@ const EXAMS = {
   "title": "ბიოლოგიური ფსიქოლოგია",
   "date": "შუალედური 2 · 15 ტესტი (1 ქულა) + 1 თემა (5 ქულა)",
   "maxScore": 20,
-  "duration": "30 წთ",
+  "duration": "2 სთ",
   "logo": null,
   "questions": [
    {
@@ -2755,7 +2755,7 @@ const EXAMS = {
   "title": "ბიოლოგიური ფსიქოლოგია",
   "date": "შუალედური 2 · 15 ტესტი (1 ქულა) + 1 თემა (5 ქულა)",
   "maxScore": 20,
-  "duration": "30 წთ",
+  "duration": "2 სთ",
   "logo": null,
   "questions": [
    {
@@ -3116,7 +3116,7 @@ const EXAMS = {
   "title": "ბიოლოგიური ფსიქოლოგია",
   "date": "შუალედური 2 · 15 ტესტი (1 ქულა) + 1 თემა (5 ქულა)",
   "maxScore": 20,
-  "duration": "30 წთ",
+  "duration": "2 სთ",
   "logo": null,
   "questions": [
    {
@@ -3477,7 +3477,7 @@ const EXAMS = {
   "title": "ბიოლოგიური ფსიქოლოგია",
   "date": "შუალედური 2 · 15 ტესტი (1 ქულა) + 1 თემა (5 ქულა)",
   "maxScore": 20,
-  "duration": "30 წთ",
+  "duration": "2 სთ",
   "logo": null,
   "questions": [
    {
@@ -3837,7 +3837,7 @@ const EXAMS = {
   "title": "ბიოლოგიური ფსიქოლოგია",
   "date": "შუალედური 2 · 15 ტესტი (1 ქულა) + 1 თემა (5 ქულა)",
   "maxScore": 20,
-  "duration": "30 წთ",
+  "duration": "2 სთ",
   "logo": null,
   "questions": [
    {

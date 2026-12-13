@@ -4,7 +4,8 @@ usage: python -I tools/build_data.py
 Sources (all in tools/):
   bank_*.txt   — question pool, one item per @id
   papers.txt   — which items each exam paper contains, in order. An optional 8th header field
-                 holds comma-separated options: "ღია=2" (points of each open question, default 1)
+                 holds comma-separated options: "ღია=2" (points of each open question, default 1),
+                 "დრო=120" (time limit in minutes; default 1.5 per test + 2 per open-question point)
                  and "არქივი" (kept in data.js so saved sessions can still be reviewed, but not
                  shown in the menus)
   pagemap.json — original book page → pages of the typeset edition
@@ -165,18 +166,21 @@ for no, raw in enumerate((TOOLS / "papers.txt").read_text(encoding="utf-8").spli
         f = [x.strip() for x in line[3:].split("|")]
         if len(f) not in (7, 8):
             fail(f"papers.txt:{no}: header needs 7 fields (8th, optional: options)")
-        open_score, hidden = 1, False
+        open_score, hidden, set_minutes = 1, False, None
         for opt in (f[7].split(",") if len(f) == 8 else []):
             opt = opt.strip()
             m = re.fullmatch(r"ღია=(\d+)", opt)
+            t = re.fullmatch(r"დრო=(\d+)", opt)
             if m and int(m.group(1)) >= 1:
                 open_score = int(m.group(1))
+            elif t and int(t.group(1)) >= 1:
+                set_minutes = int(t.group(1))
             elif opt == "არქივი":
                 hidden = True
             else:
-                fail(f"papers.txt:{no}: unknown option {opt!r} (ღია=N, არქივი)")
+                fail(f"papers.txt:{no}: unknown option {opt!r} (ღია=N, დრო=N, არქივი)")
         cur = {"key": f[0], "group": f[1], "order": int(f[2]), "variant": f[3], "vorder": int(f[4]),
-               "label": f[5], "date": f[6], "open_score": open_score, "hidden": hidden, "ids": []}
+               "label": f[5], "date": f[6], "open_score": open_score, "minutes": set_minutes, "hidden": hidden, "ids": []}
         papers.append(cur)
         continue
     for iid in line.split():
@@ -216,13 +220,21 @@ for p in papers:
             q["single_answer"] = expand(it["a"][0], it["id"] + "|A")
             q["score"] = p["open_score"]
         qs.append(q)
-    # 1.5 min per test, 2 min per point of an open question
+    # 1.5 min per test, 2 min per point of an open question, unless papers.txt sets დრო=N
     minutes = round((n_mcq * 1.5 + n_open * 2 * p["open_score"]) / 5) * 5
     minutes = max(minutes, 10)
+    duration = f"{minutes} წთ"
+    if p["minutes"]:
+        minutes = p["minutes"]
+        duration = f"{minutes // 60} სთ" if minutes % 60 == 0 else f"{minutes} წთ"
+    # the same reading as examSeconds() in js/app.js
+    shown = sum(int(n) * (60 if u == "სთ" else 1) for n, u in re.findall(r"(\d+)\s*(სთ|წთ)", duration))
+    if shown != minutes:
+        fail(f"{p['key']}: duration {duration!r} reads as {shown} min, not {minutes}")
     exams[p["key"]] = {
         "year": p["group"], "order": p["order"], "variant": p["variant"], "vorder": p["vorder"],
         "variantLabel": p["label"], "title": TITLE, "date": p["date"],
-        "maxScore": sum(q["score"] for q in qs), "duration": f"{minutes} წთ", "logo": None, "questions": qs,
+        "maxScore": sum(q["score"] for q in qs), "duration": duration, "logo": None, "questions": qs,
     }
     if p["hidden"]:
         exams[p["key"]]["hidden"] = True
