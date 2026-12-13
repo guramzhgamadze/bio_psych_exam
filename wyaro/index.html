@@ -517,14 +517,12 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
       card('<h1>ვერ ჩაიტვირთა</h1><p>შეამოწმე ინტერნეტი და გვერდი განაახლე.</p>');
       return;
     }
-    const given = /^#k=(.+)$/.exec(location.hash);
-    if (given) {
-      history.replaceState(null, '', location.pathname);
-      if (await unlock(decodeURIComponent(given[1]))) return route();
-      return lock();
-    }
+    // unlock link: #k=<code>, or #k=<code>&<page address> (links of the study files); the code leaves the address bar at once
+    const given = /^#k=([^&]+)(?:&(.*))?$/.exec(location.hash);
+    if (given) history.replaceState(null, '', location.pathname + (given[2] ? '#' + given[2] : ''));
     const k = await load('key:' + manifest.salt);
-    if (k && await fits(k)) key = k;
+    if (k && await fits(k)) key = k;                // remembered: no new key derivation for every link
+    else if (given && !await unlock(decodeURIComponent(given[1]))) return lock();
     route();
   })();
 })();
