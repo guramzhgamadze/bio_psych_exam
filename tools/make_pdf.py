@@ -2,8 +2,8 @@
 
 usage: python -I -B tools/make_pdf.py            write the files (needs Google Chrome and the installed font Noto Serif Georgian)
        python -I -B tools/make_pdf.py --check    do the files still say exactly what js/data.js says? Run it after every rebuild.
-A question that sits in several papers is printed once; archived papers are left out. The questions follow the
-topics of tools/topics.txt. A5 pages: readable on a phone without zooming, and two fit on a printed A4 sheet.
+A question that sits in several papers is printed once; archived papers are left out, except for LEFT_OVER. The questions
+follow the topics of tools/topics.txt. A5 pages: readable on a phone without zooming, and two fit on a printed A4 sheet.
 """
 import datetime
 import html
@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 SITE = "https://guramzhgamadze.github.io/bio_psych_exam/"
 FILES = {"შუალედური 1": "shualeduri-1", "შუალედური 2": "shualeduri-2", "ფინალური": "finaluri"}   # as in js/welcome.js
+LEFT_OVER = {"fin-4": ["k32", "k62", "k64", "k65"]}   # short questions of an archived paper that no variant took over
 CSS = """
 @page { size: A5; margin: 12mm 11mm 15mm; @bottom-center { content: counter(page); font: 9pt 'Noto Serif Georgian'; color: #57534b; } }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -51,19 +52,21 @@ def constant(name, file):
 def book(year, exams, topics, topic_of):
     """[(part title, [(topic title or None, [question, …]), …]), …] of one exam"""
     parts = {"ტესტები": {}, "თემები": {}, "ღია კითხვები": {}, "მოკლე კითხვები": {}}
-    for paper in exams.values():
-        if paper["year"] != year or paper.get("hidden"):
+    for key, paper in exams.items():
+        if paper["year"] != year:
             continue
         for q in paper["questions"]:
+            if paper.get("hidden") and q["bank"] not in LEFT_OVER.get(key, []):
+                continue
             part = ("ტესტები" if q["type"] == "mcq" else "თემები" if q["score"] == 5
-                    else "მოკლე კითხვები" if paper["variantLabel"] == "მოკლე კითხვები" else "ღია კითხვები")
+                    else "მოკლე კითხვები" if key in LEFT_OVER else "ღია კითხვები")
             parts[part].setdefault(q["bank"], q)
     out = []
     for title, found in parts.items():
         by_topic = {}
         for q in found.values():
             by_topic.setdefault(topic_of[q["bank"]][0], []).append(q)
-        if title in ("ტესტები", "მოკლე კითხვები"):
+        if title == "ტესტები":
             groups = [(topics[i]["title"], by_topic[i]) for i in sorted(by_topic)]
         else:                                   # a heading over every second question would only get in the way
             groups = [(None, [q for i in sorted(by_topic) for q in by_topic[i]])]
@@ -78,13 +81,18 @@ def keep(markup):
                    for t in re.split(r"(<[^>]+>)", markup))
 
 
+def composed(q):
+    """Only the question and the right answer are real, the bank says so in the explanation."""
+    return "შედგენილი" in (q["explain"] or "")
+
+
 def question(n, q):
     text = html.escape(q["text"], quote=False)
     if q["type"] == "mcq":
         opts = "".join(f'<li class="ok">{html.escape(c, quote=False)}&nbsp;✓</li>' if q["answer"] and c[0] in q["answer"].split("|")
                        else f"<li>{html.escape(c, quote=False)}</li>" for c in q["choices"])
         note = "" if q["answer"] else '<p class="note">ამ კითხვის პასუხი არც წიგნშია და არც ლექტორის პრეზენტაციებში.</p>'
-        return f'<div class="q test"><p class="ask">{n}. {text}</p><ul class="opts">{opts}</ul>{note}</div>'
+        return f'<div class="q test"><p class="ask">{n}{"*" if composed(q) else ""}. {text}</p><ul class="opts">{opts}</ul>{note}</div>'
     note = f'<p class="note">{q["note"]}</p>' if q["note"] and "ფოტო" not in q["note"] else ""   # what the photo of a ticket shows matters only in that paper
     return f'<div class="q"><p class="ask">{n}. {text}</p><p class="a">{q["single_answer"]}</p>{note}</div>'
 
@@ -103,6 +111,8 @@ def page(year, parts):
                 body += keep(question(n, q))
     about = (", ".join(f"{count[t]} {names[t]}" for t, _ in parts) + ". ტესტის სწორი პასუხი მუქია და ✓ აქვს. "
              f"კითხვები თემების მიხედვითაა დალაგებული. "
+             + ("ვარსკვლავიან (*) ტესტებში წინა წლებიდან მხოლოდ კითხვა და სწორი პასუხია, დანარჩენი პასუხები შედგენილია. "
+                if any(composed(q) for _, groups in parts for _, qs in groups for q in qs) else "")
              + ("„ახ.“ იოსელიანის წიგნის ახალი, აწყობილი გამოცემის გვერდია. " if "(ახ. " in body else "")
              + f"<span>განახლებულია {datetime.date.today()}.</span>")
     return (f'<!DOCTYPE html><html lang="ka"><head><meta charset="utf-8"><base href="{SITE}"><title>ბიოლოგიური ფსიქოლოგია, {year}: ყველა კითხვა პასუხებით</title>'

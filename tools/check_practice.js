@@ -1,5 +1,5 @@
 // Self-check on made-up sessions: js/practice.js (weak topics, reading advice, the mistakes test), the start page
-// (js/welcome.js) and the refresh of results after a change of the site (js/analytics.js).
+// (js/welcome.js), the refresh of results after a change of the site (js/analytics.js) and the label of composed tests.
 // usage: node tools/check_practice.js [--plant]     --plant breaks the code in several ways; every break must be noticed
 const fs = require('fs');
 const path = require('path');
@@ -115,7 +115,7 @@ function checkStartPage(plant) {
 
   // a new student: every variant is „გაუვლელი“, nothing to continue or to correct, a PDF for every exam
   let html = c.welcomeHtml();
-  assert.strictEqual((html.match(/<span>გაუვლელი<\/span>/g) || []).length, 17, 'seventeen variants, none taken');
+  assert.strictEqual((html.match(/<span>გაუვლელი<\/span>/g) || []).length, 18, 'eighteen variants, none taken');
   assert(!html.includes('ახალი'), '„ახალი“ reads as newly added');
   assert(!html.includes('startMistakes') && !html.includes('wlc-unfinished'));
   assert.strictEqual(opened(), 'ფინალური');
@@ -138,7 +138,7 @@ function checkStartPage(plant) {
   assert.strictEqual(says('ფინალური, ვარიანტი I'), '98%');
   assert.strictEqual(says('ფინალური, ვარიანტი IV'), 'შეაფასეთ');
   assert.strictEqual(says('ფინალური, ვარიანტი V'), 'გაუვლელი');
-  assert.strictEqual(says('ფინალური, მოკლე კითხვები'), '70 კითხვა');
+  assert.strictEqual(says('შუალედური 2, ღია კითხვები'), '16 კითხვა');
   html = c.welcomeHtml();
   [['I', 'good', '80%'], ['II', 'mid', '75%'], ['III', 'low', '50%']].forEach(([n, state, pct]) =>
     assert(html.includes(`is-${state}" onclick="openPaper('mt2v-${n.length}')" aria-label="შუალედური 2, ვარიანტი ${n}: ${pct}"`), `midterm 2, ${n}: ${pct} is ${state}`));
@@ -158,6 +158,12 @@ function checkStartPage(plant) {
   assert.strictEqual(says('შუალედური 1, ძველი ბუკლეტები'), '2 გავლილი, 90%', 'two old booklets of midterm 1, the best result');
   assert(!says('შუალედური 2, ძველი ბუკლეტები') && !says('ფინალური, ძველი ბუკლეტები'));
   store[STATS] = JSON.stringify({ sessions });
+
+  // a paper archived while a student was in the middle of it: no tile, but it can still be finished
+  store[PROGRESS] = JSON.stringify({ examKey: 'fin-4', answers: {}, qIndex: 3 });
+  assert(EXAMS['fin-4'].hidden && !says('ფინალური, მოკლე კითხვები'));
+  assert(c.welcomeHtml().includes('ფინალური, მოკლე კითხვები</strong>'), 'an unfinished archived paper is lost');
+  c.discardProgress();
 
   // an unfinished exam: saved while it runs and when it is left; deleted, it stays deleted whatever the browser does next
   c.startExam('mt1v-2');
@@ -231,10 +237,20 @@ function checkRefresh(plant) {
   assert(!button() && statistics.innerHTML.includes(`(ადრე: ${points} / 40)`), 'the former points are not forgotten');
 }
 
-const CHECKS = [checkPractice, checkStartPage, checkRefresh];
+// Wrong answers we made up ourselves are never passed off as those of an old exam
+function checkComposed(plant) {
+  const { EXAMS } = app(plant).c;
+  const labelled = q => /შედგენილი/.test(q.explain);
+  const tests = keep => Object.keys(EXAMS).filter(keep).flatMap(k => EXAMS[k].questions.filter(q => q.type === 'mcq'));
+  assert(EXAMS['finv-7'].date.includes('არასწორი პასუხები შედგენილია'), 'the cover of variant VII says so');
+  assert(app(plant).c.welcomeHtml().includes(`<p class="wlc-about">${EXAMS['finv-7'].about[0]}</p>`), 'and its button says why it differs');
+  assert(tests(k => k === 'finv-7').every(labelled) && !tests(k => k !== 'finv-7').some(labelled), 'so does every test of it, and no other');
+}
+
+const CHECKS = [checkPractice, checkStartPage, checkRefresh, checkComposed];
 if (!process.argv.includes('--plant')) {
   CHECKS.forEach(check => check());
-  console.log('practice, start page, refresh of results: all checks passed');
+  console.log('practice, start page, refresh of results, composed tests: all checks passed');
 } else {
   const plants = {
     'right answers taken for mistakes': ['k => !k.ok && (k.missedIn', 'k => k.ok && (k.missedIn'],
@@ -258,6 +274,9 @@ if (!process.argv.includes('--plant')) {
     'unchanged results refreshed as well': ['const outdated = stats.sessions.filter(isOutdated);', 'const outdated = stats.sessions;'],
     'the former points forgotten': ['session.shift = [r + right, a + all];', ''],
     'the old booklets forgotten': ['EXAMS[s.examKey] && EXAMS[s.examKey].hidden)', 'false)'],
+    'an unfinished archived paper lost': ['EXAMS[progress.examKey] ? progress : null', 'EXAMS[progress.examKey] && !EXAMS[progress.examKey].hidden ? progress : null'],
+    'the note beside variant VII lost': ['p.exam.about ? `<p', 'false ? `<p'],
+    'a composed test without its label': ['თვითონ სამი პასუხი წიგნის მიხედვითაა შედგენილი.', ''],
     'a PDF button lost': ["'შუალედური 2': 'shualeduri-2'", "'შუალედური 2': 'shualeduri'"],
   };
   CHECKS.forEach(check => check());          // the code itself must pass, or every break would look noticed

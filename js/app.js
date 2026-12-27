@@ -165,6 +165,7 @@ function buildSelectionScreen() {
           <div class="naec-instr-title">ი ნ ს ტ რ უ ქ ც ი ა</div>
           <div class="naec-instr-body">
             <p>თქვენ წინაშეა წინა წლების საგამოცდო კითხვების ბუკლეტი.</p>
+            ${exam.about ? `<p class="q-note"><strong>რატომ არის ეს ვარიანტი განსხვავებული?</strong> ${exam.about[1]}</p>` : ''}
             <p>ტესტები ავტომატურად შემოწმდება. ღია კითხვებზე პასუხს დასრულების შემდეგ სამოდელო პასუხს შეადარებთ და თავად შეაფასებთ.</p>
             <div class="naec-instr-stats">
               <p><strong>ტესტის მაქსიმალური ქულაა - ${maxScore}.</strong></p>

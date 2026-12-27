@@ -1732,6 +1732,7 @@ body {
   background: #fff;
 }
 .wlc-tile    { min-height: 76px; }
+.wlc-about   { grid-column: span 2; align-self: center; padding-left: 4px; font-size: .8125rem; line-height: 1.4; color: var(--soft); text-wrap: pretty; }
 .wlc-extra   { min-height: 54px; flex: 1 1 0; min-width: 0; }
 .wlc-old     { flex-basis: 100%; }
 .wlc-tile b  { font-size: 1.3rem; font-weight: 600; line-height: 1; }

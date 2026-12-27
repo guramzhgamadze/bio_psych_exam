@@ -72,7 +72,7 @@ function examColumn({ year, papers, archived }, missed) {
   return `<section class="wlc-exam${year === openYear ? ' is-open' : ''}" data-year="${year}">
     <h2>${year}</h2>
     <p class="wlc-format">${variants.length} ვარიანტი, თითოში ${count('mcq')} ტესტი და ${unbroken(open)}. დრო: ${unbroken(first.duration)}</p>
-    <div class="wlc-tiles">${variants.map(p => button(p, 'wlc-tile', p.exam.variant, p.text)).join('')}</div>
+    <div class="wlc-tiles">${variants.map(p => button(p, 'wlc-tile', p.exam.variant, p.text) + (p.exam.about ? `<p class="wlc-about">${p.exam.about[0]}</p>` : '')).join('')}</div>
     ${more.length ? `<div class="wlc-extras">${more.join('')}</div>` : ''}
     <div class="wlc-acts">
       ${missed ? `<button class="wlc-act" onclick="hideWelcome(); startMistakes('${year}')">${wlcIcon('redo')}<span>შეცდომების ტესტი</span><small>${missed} კითხვა</small></button>` : ''}

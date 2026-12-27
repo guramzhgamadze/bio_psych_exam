@@ -8,6 +8,7 @@ Sources (all in tools/):
                  "დრო=120" (time limit in minutes; default 1.5 per test + 2 per open-question point)
                  and "არქივი" (kept in data.js so saved sessions can still be reviewed, but not
                  shown in the menus). An id may end in "!", "?" or "+": see TICKET_NOTES.
+                 A line "> short | full" under a header says why this paper differs from the others.
   pagemap.json — original book page → pages of the typeset edition
   topics.txt   — the lecturer's topics: what to read in the book for each, and which items ask it (its header explains
                  the syntax). Every item of the bank must be in exactly one topic.
@@ -191,6 +192,11 @@ for no, raw in enumerate((TOOLS / "papers.txt").read_text(encoding="utf-8").spli
                "label": f[5], "date": f[6], "open_score": open_score, "minutes": set_minutes, "hidden": hidden, "ids": [], "notes": {}}
         papers.append(cur)
         continue
+    if line.startswith(">"):
+        cur["about"] = [x.strip() for x in line[1:].split("|")]
+        if len(cur["about"]) != 2:
+            fail(f"papers.txt:{no}: needs > short | full")
+        continue
     for tok in line.split():
         iid = tok.rstrip("".join(TICKET_NOTES))
         if iid not in items:
@@ -253,6 +259,8 @@ for p in papers:
     }
     if p["hidden"]:
         exams[p["key"]]["hidden"] = True
+    if "about" in p:
+        exams[p["key"]]["about"] = p["about"]
 
 out = ROOT / "js" / "data.js"
 body = json.dumps(exams, ensure_ascii=False, indent=1)
