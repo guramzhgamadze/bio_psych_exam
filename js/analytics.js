@@ -7,7 +7,13 @@ const STORAGE_KEY = 'biopsych_exam_stats_v1';   // own key: the national-exam ap
 
 /* ── Storage helpers ────────────────────────────────────────────────────── */
 
-function loadStats() {
+// A running practice test (practice.js): { stats: its own session, before: practice results saved earlier }.
+// Its session is never saved; only which questions were answered right or wrong is (stats.practice).
+let practice = null;
+
+function loadStats() { return practice ? practice.stats : readStats(); }
+
+function readStats() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : { sessions: [] };
@@ -17,6 +23,10 @@ function loadStats() {
 }
 
 function saveStats(stats) {
+  if (practice) {
+    practice.stats = stats;
+    stats = { ...readStats(), practice: { ...practice.before, ...practiceResults(stats.sessions[0]) } };
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
   } catch (e) {
@@ -105,7 +115,7 @@ function recordSession(examKey, mcqAnswers, openAnswers) {
   stats.sessions.push(session);
   saveStats(stats);
 
-  if (document.getElementById('analytics-pane')?.classList.contains('active')) {
+  if (!practice && document.getElementById('analytics-pane')?.classList.contains('active')) {
     renderAnalytics();
   }
 
@@ -449,6 +459,8 @@ function renderAnalytics() {
   ${totalOpenTotal > 0 ? `<div class="an-card"><div class="an-big-num" style="color:var(--accent)">${totalOpenCorrect}/${totalOpenTotal}</div><div class="an-card-lbl">ღია პასუხი (სწორი)</div></div>` : ''}
 </div>
 ${incompleteNote}`;
+
+  html += practicePanel();   // mistakes test and weak topics (practice.js)
 
   // ── Per-group ──
   html += `<div class="an-section-title" style="margin-top:28px">📅 გამოცდების მიხედვით</div><div class="an-year-grid">`;
@@ -964,6 +976,11 @@ function importStats(event) {
         }
       });
 
+      Object.entries(imported.practice || {}).forEach(([bank, r]) => {
+        existing.practice = existing.practice || {};
+        if (!existing.practice[bank] || existing.practice[bank][0] < r[0]) existing.practice[bank] = r;
+      });
+
       saveStats(existing);
       alert(`იმპორტი დასრულდა. დამატებულია ${added} ახალი სესია.`);
       renderAnalytics();
@@ -1193,10 +1210,10 @@ function renderResultReview(sessionId, isLive, keepView) {
     ${notice}`;
 
   const backBtn = isLive
-    ? `<button class="res-back-btn" onclick="backToSelection()">← მთავარი გვერდი</button>`
+    ? `<button class="res-back-btn" onclick="backToSelection()">← ${exam.practice ? 'სტატისტიკა' : 'მთავარი გვერდი'}</button>`
     : `<button class="res-back-btn" onclick="closeReview()">← სტატისტიკა</button>`;
-  const subText = isLive ? 'გამოცდა დასრულდა' : fmtDate(s.date);
-  const title   = isLive ? '🎓 გამოცდის შედეგები' : `📋 ${s.label} — სრული მიმოხილვა`;
+  const subText = exam.practice ? 'ვარჯიში დასრულდა' : isLive ? 'გამოცდა დასრულდა' : fmtDate(s.date);
+  const title   = exam.practice ? '📝 ვარჯიშის შედეგები' : isLive ? '🎓 გამოცდის შედეგები' : `📋 ${s.label} — სრული მიმოხილვა`;
 
   const rs = document.getElementById('results-screen');
   rs.innerHTML = `

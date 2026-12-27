@@ -1,4 +1,4 @@
-"""Check the source links in js/data.js against wyaro/manifest.json and the bank.
+"""Check the source links in js/data.js and js/topics.js against wyaro/manifest.json and the bank.
 
 usage: python -I tools/check_links.py [data.js]   exit code 1 when something is wrong
 - every link names a known source and a page (and marked pages) that exist;
@@ -23,6 +23,10 @@ A = re.compile(r'<a class="src" href="wyaro/#([a-z0-9]+)-(\d+)((?:~(?:\d+:)?\d+\
 bad = []
 n_links = 0
 seen = set()
+topics = (ROOT / "js" / "topics.js").read_text(encoding="utf-8")
+topics = json.loads(topics[topics.index("const TOPICS = ") + 15:topics.index("];\n") + 1])
+# the reading advice of the statistics page is checked like an explanation
+exams["topics"] = {"questions": [{"bank": f"topic {t['key']} {n}", "explain": r} for t in topics for n, r in enumerate(t["read"])]}
 for key, ex in exams.items():
     for q in ex["questions"]:
         for field in ("explain", "single_answer"):
@@ -66,6 +70,8 @@ book_links = sum(1 for (b, f) in seen for _ in [0]) and None
 n_book = 0
 counted = set()
 for key, ex in exams.items():
+    if key == "topics":      # its pages are written in topics.txt, not as {p:} tokens of the bank
+        continue
     for q in ex["questions"]:
         for field in ("explain", "single_answer"):
             if (q["bank"], field) in counted:

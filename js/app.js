@@ -247,7 +247,7 @@ function buildSelectionScreen() {
 const PROGRESS_KEY = 'biopsych_exam_progress_v1';   // own key: the national-exam app lives on the same origin
 
 function saveProgress() {
-  if (!currentExamKey || submitted) return;
+  if (!currentExamKey || submitted || practice) return;   // practice must not overwrite an unfinished exam
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify({
       examKey:     currentExamKey,
@@ -364,11 +364,12 @@ function startExam(examKey) {
 }
 
 function exitExam() {
-  if (!confirm('გასვლა? პროგრესი შეინახება.')) return;
+  if (!confirm(practice ? 'გასვლა? ამ ვარჯიშის პასუხები არ შეინახება.' : 'გასვლა? პროგრესი შეინახება.')) return;
   saveProgress();
   stopTimer();
   document.removeEventListener('keydown', handleKey);
   document.getElementById('exam-screen').style.display    = 'none';
+  if (practice) return leavePractice();
   document.getElementById('selection-screen').style.display = 'flex';
   showWelcome();
 }
@@ -917,7 +918,7 @@ function submitExam(auto = false) {
 
   submitted = true;
   stopTimer();
-  clearProgress();   // exam finished — drop the autosave
+  if (!practice) clearProgress();   // exam finished — drop the autosave
   document.removeEventListener('keydown', handleKey);
 
   const openAnswers = collectOpenAnswers();
@@ -1092,6 +1093,7 @@ function buildOpenResultCard(q) {
 }
 
 function backToSelection() {
+  if (practice) return leavePractice();
   // Warn if the just-finished exam still has ungraded open answers (score won't count).
   try {
     const st = window._reviewState;

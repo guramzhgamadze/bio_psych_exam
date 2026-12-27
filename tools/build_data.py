@@ -1,4 +1,4 @@
-"""Build js/data.js (the EXAMS object the engine reads) from the question bank.
+"""Build js/data.js (the EXAMS object the engine reads) and js/topics.js from the question bank.
 
 usage: python -I tools/build_data.py
 Sources (all in tools/):
@@ -7,8 +7,10 @@ Sources (all in tools/):
                  holds comma-separated options: "ღია=2" (points of each open question, default 1),
                  "დრო=120" (time limit in minutes; default 1.5 per test + 2 per open-question point)
                  and "არქივი" (kept in data.js so saved sessions can still be reviewed, but not
-                 shown in the menus)
+                 shown in the menus). An id may end in "!", "?" or "+": see TICKET_NOTES.
   pagemap.json — original book page → pages of the typeset edition
+  topics.txt   — the lecturer's topics: what to read in the book for each, and which items ask it (its header explains
+                 the syntax). Every item of the bank must be in exactly one topic.
 Item syntax:
   Q: text         multiple-choice stem         O: text   open question
   * option        correct option                A: text   model answer
@@ -35,6 +37,12 @@ sys.stdout.reconfigure(encoding="utf-8")
 TOOLS = Path(__file__).parent
 ROOT = TOOLS.parent
 LETTERS = "აბგდევზ"
+# Marks after an id in papers.txt: what a student must know about the origin of a question of the final
+TICKET_NOTES = {
+    "!": "ლექტორის ბილეთის ფოტოზე ეს ნომერი არ ჩანს: აქ წინა წლების კითხვაა.",
+    "?": "ლექტორის ბილეთის ფოტოზე ამ ნომრის მხოლოდ პასუხები ჩანს: კითხვის ტექსტი წინა წლების ტესტიდანაა.",
+    "+": "წინა წლების მასალებში ასეთი ღია კითხვა არ არის: ის წინა წლების სატესტო კითხვებისგანაა შედგენილი.",
+}
 TITLE = "ბიოლოგიური ფსიქოლოგია"
 
 pagemap = {int(k): v for k, v in json.loads((TOOLS / "pagemap.json").read_text(encoding="utf-8")).items()}
@@ -180,15 +188,20 @@ for no, raw in enumerate((TOOLS / "papers.txt").read_text(encoding="utf-8").spli
             else:
                 fail(f"papers.txt:{no}: unknown option {opt!r} (ღია=N, დრო=N, არქივი)")
         cur = {"key": f[0], "group": f[1], "order": int(f[2]), "variant": f[3], "vorder": int(f[4]),
-               "label": f[5], "date": f[6], "open_score": open_score, "minutes": set_minutes, "hidden": hidden, "ids": []}
+               "label": f[5], "date": f[6], "open_score": open_score, "minutes": set_minutes, "hidden": hidden, "ids": [], "notes": {}}
         papers.append(cur)
         continue
-    for iid in line.split():
+    for tok in line.split():
+        iid = tok.rstrip("".join(TICKET_NOTES))
         if iid not in items:
             fail(f"papers.txt:{no}: unknown id {iid}")
         if iid in cur["ids"]:
             fail(f"papers.txt:{no}: {iid} repeated in {cur['key']}")
         cur["ids"].append(iid)
+        if tok != iid:
+            if tok[len(iid):] not in TICKET_NOTES:
+                fail(f"papers.txt:{no}: unknown mark in {tok}")
+            cur["notes"][iid] = TICKET_NOTES[tok[len(iid):]]
 
 # ── build EXAMS ────────────────────────────────────────────────
 exams = {}
@@ -200,7 +213,7 @@ for p in papers:
         it = items[iid]
         used.add(iid)
         q = {"id": f"{p['key']}-{num}", "bank": iid, "num": num, "score": 1,
-             "img": None, "stmts": None, "table": None, "items": [], "note": None, "explain": explain(it)}
+             "img": None, "stmts": None, "table": None, "items": [], "note": p["notes"].get(iid), "explain": explain(it)}
         if it["q"]:
             n_mcq += 1
             q["type"] = "mcq"
@@ -210,7 +223,8 @@ for p in papers:
             q["single_answer"] = None
             if it["u"]:
                 q["score"] = 0
-                q["note"] = "ამ კითხვის პასუხი არც წიგნშია და არც ლექტორის პრეზენტაციებში. ქულა არ ითვლება."
+                q["note"] = " ".join(filter(None, [
+                    q["note"], "ამ კითხვის პასუხი არც წიგნშია და არც ლექტორის პრეზენტაციებში. ქულა არ ითვლება."]))
         else:
             n_open += 1
             q["type"] = "open"
@@ -226,7 +240,8 @@ for p in papers:
     duration = f"{minutes} წთ"
     if p["minutes"]:
         minutes = p["minutes"]
-        duration = f"{minutes // 60} სთ" if minutes % 60 == 0 else f"{minutes} წთ"
+        hours, rest = divmod(minutes, 60)
+        duration = " ".join(([f"{hours} სთ"] if hours else []) + ([f"{rest} წთ"] if rest else []))
     # the same reading as examSeconds() in js/app.js
     shown = sum(int(n) * (60 if u == "სთ" else 1) for n, u in re.findall(r"(\d+)\s*(სთ|წთ)", duration))
     if shown != minutes:
@@ -251,6 +266,51 @@ out.write_text(
     encoding="utf-8",
 )
 
+# ── the topics: weak spots and reading advice on the statistics page ──
+topics, topic_of = [], {}
+for no, raw in enumerate((TOOLS / "topics.txt").read_text(encoding="utf-8").splitlines(), 1):
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    where = f"topics.txt:{no}"
+    f = [x.strip() for x in line.lstrip("= ").split("|")]
+    if line.startswith("==="):
+        topics.append({"key": f[0], "title": f[1], "read": []})
+        continue
+    if len(f) != 3 or not topics:
+        fail(f"{where}: needs pages | title | ids under a topic")
+    m = re.fullmatch(r"(\d+)(?:-(\d+))? > (\d+)(?:-(\d+))?", f[0])
+    if m:
+        a, ea = int(m.group(1)), int(m.group(3))
+        b, eb = int(m.group(2) or a), int(m.group(4) or ea)
+        if not (pagemap[a][0] <= ea <= eb <= pagemap[b][1]):
+            fail(f"{where}: pages {f[0]} do not agree with pagemap.json")
+        label = f"გვ. {a}" + (f"–{b}" if b != a else "") + f" (ახ. {ea}" + (f"–{eb}" if eb != ea else "") + ")"
+        ref = (f'<a class="src" href="{srcrefs.READER}#iosn-{ea}" target="_blank" rel="noopener" '
+               f'title="იოსელიანი, ახალი ვერსია, გვ. {ea}">{label}</a>')
+    else:
+        ref = srcrefs.link_decks(f"პრეზენტაცია {f[0]}")
+        if "<a " not in ref:
+            fail(f"{where}: neither pages nor a known presentation: {f[0]}")
+    read = topics[-1]["read"]
+    for iid in f[2].split():
+        if iid not in items:
+            fail(f"{where}: unknown id {iid}")
+        t, rows = topic_of.setdefault(iid, (len(topics) - 1, []))
+        if t != len(topics) - 1:
+            fail(f"{where}: {iid} is already in the topic {topics[t]['key']}")
+        rows.append(len(read))
+    # a book heading stands in quotes, our hint after it does not: „heading“ (hint)
+    read.append(re.sub(r"^(.*?)( \([^()]*\))?$", rf"იოსელიანი, „\1“\2, {ref}", f[1]) if m else f"{ref} — {f[1]}")
+if set(items) - set(topic_of):
+    fail(f"topics.txt: no topic for {sorted(set(items) - set(topic_of))}")
+(ROOT / "js" / "topics.js").write_text(
+    "// Generated by tools/build_data.py from tools/topics.txt. Do not edit by hand.\n"
+    "// TOPICS: what to read for each topic of the lecturer's list. TOPIC_OF: bank id -> [topic, [its readings]].\n"
+    f"const TOPICS = {json.dumps(topics, ensure_ascii=False, indent=1)};\n"
+    f"const TOPIC_OF = {json.dumps(topic_of, ensure_ascii=False)};\n",
+    encoding="utf-8", newline="\n")
+
 n_items = len(items)
 unused = sorted(set(items) - used)
 mcq = sum(1 for it in items.values() if it["q"])
@@ -269,4 +329,5 @@ print("multi-answer:", multi)
 print("key corrections (N:):", len(notes), notes)
 print("answer not known (U:):", unkeyed or "none")
 print("disputed:", disputed)
+print(f"topics: {len(topics)}, readings: {sum(len(t['read']) for t in topics)}")
 print("written:", out, out.stat().st_size, "bytes")
