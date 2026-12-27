@@ -113,15 +113,18 @@ function checkStartPage(plant) {
   const tests  = key => EXAMS[key].questions.filter(q => q.type === 'mcq').map(q => q.bank);
   const marks  = (key, value) => Object.fromEntries(EXAMS[key].questions.filter(q => q.type === 'open').map(q => [q.bank, value]));
 
-  // a new student: every variant is „გაუვლელი“, nothing to continue or to correct, a PDF for every exam
+  // a new student: every variant is „გაუვლელი“, nothing to continue or to correct, two PDFs for every exam
   let html = c.welcomeHtml();
   assert.strictEqual((html.match(/<span>გაუვლელი<\/span>/g) || []).length, 18, 'eighteen variants, none taken');
   assert(!html.includes('ახალი'), '„ახალი“ reads as newly added');
   assert(!html.includes('startMistakes') && !html.includes('wlc-unfinished'));
   assert.strictEqual(opened(), 'ფინალური');
   Object.entries(c.ANSWER_PDF).forEach(([year, name]) => {
-    assert(html.includes(`href="pdf/${name}.pdf"`), `no PDF button for ${year}`);
-    assert.strictEqual(fs.readFileSync(path.join(ROOT, 'pdf', `${name}.pdf`)).subarray(0, 5).toString(), '%PDF-');
+    const column = html.match(new RegExp(`<section class="wlc-exam[^"]*" data-year="${year}">([^]*?)</section>`))[1];
+    [[name, 'ყველა კითხვა პასუხებით'], [`${name}-nabijebi`, 'კონსპექტი ნაბიჯ-ნაბიჯ']].forEach(([file, title]) => {
+      assert(column.includes(`href="pdf/${file}.pdf" download="ბიოლოგიური ფსიქოლოგია – ${year} – ${title}.pdf"`) && column.includes(`<span>${title}</span>`), `no button „${title}“ for ${year}`);
+      assert.strictEqual(fs.readFileSync(path.join(ROOT, 'pdf', `${file}.pdf`)).subarray(0, 5).toString(), '%PDF-');
+    });
   });
 
   // results: the best finished attempt; an attempt with ungraded open answers does not hide it, alone it asks for grading
@@ -240,9 +243,9 @@ function checkRefresh(plant) {
 // Wrong answers we made up ourselves are never passed off as those of an old exam
 function checkComposed(plant) {
   const { EXAMS } = app(plant).c;
-  const labelled = q => /შედგენილი/.test(q.explain);
+  const labelled = q => /დაგენერირებულ/.test(q.explain);
   const tests = keep => Object.keys(EXAMS).filter(keep).flatMap(k => EXAMS[k].questions.filter(q => q.type === 'mcq'));
-  assert(EXAMS['finv-7'].date.includes('არასწორი პასუხები შედგენილია'), 'the cover of variant VII says so');
+  assert(EXAMS['finv-7'].date.includes('სავარაუდო პასუხები დაგენერირებულია'), 'the cover of variant VII says so');
   assert(app(plant).c.welcomeHtml().includes(`<p class="wlc-about">${EXAMS['finv-7'].about[0]}</p>`), 'and its button says why it differs');
   assert(tests(k => k === 'finv-7').every(labelled) && !tests(k => k !== 'finv-7').some(labelled), 'so does every test of it, and no other');
 }
@@ -276,7 +279,9 @@ if (!process.argv.includes('--plant')) {
     'the old booklets forgotten': ['EXAMS[s.examKey] && EXAMS[s.examKey].hidden)', 'false)'],
     'an unfinished archived paper lost': ['EXAMS[progress.examKey] ? progress : null', 'EXAMS[progress.examKey] && !EXAMS[progress.examKey].hidden ? progress : null'],
     'the note beside variant VII lost': ['p.exam.about ? `<p', 'false ? `<p'],
-    'a composed test without its label': ['თვითონ სამი პასუხი წიგნის მიხედვითაა შედგენილი.', ''],
+    'a composed test without its label': ['თვითონ ეს სამი პასუხი წიგნის მიხედვითაა დაგენერირებული.', ''],
+    'the study file under another name': ['-nabijebi`, ', '-konspekti`, '],
+    'the study button lost': ["      ${pdf(`${ANSWER_PDF[year]}-nabijebi`, 'კონსპექტი ნაბიჯ-ნაბიჯ')}\n", ''],
     'a PDF button lost': ["'შუალედური 2': 'shualeduri-2'", "'შუალედური 2': 'shualeduri'"],
   };
   CHECKS.forEach(check => check());          // the code itself must pass, or every break would look noticed

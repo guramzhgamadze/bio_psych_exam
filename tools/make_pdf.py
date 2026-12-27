@@ -83,7 +83,7 @@ def keep(markup):
 
 def composed(q):
     """Only the question and the right answer are real, the bank says so in the explanation."""
-    return "შედგენილი" in (q["explain"] or "")
+    return "დაგენერირებულ" in (q["explain"] or "")
 
 
 def question(n, q):
@@ -111,7 +111,7 @@ def page(year, parts):
                 body += keep(question(n, q))
     about = (", ".join(f"{count[t]} {names[t]}" for t, _ in parts) + ". ტესტის სწორი პასუხი მუქია და ✓ აქვს. "
              f"კითხვები თემების მიხედვითაა დალაგებული. "
-             + ("ვარსკვლავიან (*) ტესტებში წინა წლებიდან მხოლოდ კითხვა და სწორი პასუხია, დანარჩენი პასუხები შედგენილია. "
+             + ("ვარსკვლავიან (*) ტესტებში კითხვა და სწორი პასუხი ნამდვილია, დანარჩენი სავარაუდო პასუხები დაგენერირებულია სხვა ტესტების მიხედვით. "
                 if any(composed(q) for _, groups in parts for _, qs in groups for q in qs) else "")
              + ("„ახ.“ იოსელიანის წიგნის ახალი, აწყობილი გამოცემის გვერდია. " if "(ახ. " in body else "")
              + f"<span>განახლებულია {datetime.date.today()}.</span>")

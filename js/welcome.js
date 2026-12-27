@@ -1,9 +1,9 @@
 // ============================================================
-// welcome.js  —  The start page: every exam with the student's results, its mistakes test and its PDF
+// welcome.js  —  The start page: every exam with the student's results, its mistakes test and its two PDFs
 // Depends on: data.js, topics.js, analytics.js, app.js, practice.js
 // ============================================================
 
-// All questions of an exam with their answers: pdf/<name>.pdf, made by tools/make_pdf.py
+// pdf/<name>.pdf: all questions of an exam with their answers, made by tools/make_pdf.py;  pdf/<name>-nabijebi.pdf: the step-by-step study file
 const ANSWER_PDF = { 'შუალედური 1': 'shualeduri-1', 'შუალედური 2': 'shualeduri-2', 'ფინალური': 'finaluri' };
 
 const WLC_ICONS = {
@@ -64,6 +64,7 @@ function examColumn({ year, papers, archived }, missed) {
   const count  = type => first.questions.filter(q => q.type === type).length;
   const open   = count('open') === 1 ? '1 თემა' : `${count('open')} ღია კითხვა`;   // the one open question of midterm 2 is an essay topic
   const button = (p, cls, name, text) => `<button class="${cls} is-${p.state}" onclick="openPaper('${p.key}')" aria-label="${year}, ${p.exam.variantLabel}: ${text}"><b>${name}</b><span>${text}</span></button>`;
+  const pdf    = (file, name) => `<a class="wlc-act" href="pdf/${file}.pdf" download="ბიოლოგიური ფსიქოლოგია – ${year} – ${name}.pdf">${wlcIcon('down')}<span>${name}</span><small>PDF</small></a>`;
   const more = extras.map(p => button(p, 'wlc-extra', p.exam.variantLabel, p.state === 'new' ? `${p.exam.questions.length} კითხვა` : p.text));
   if (archived.length) {
     const best = bestResult(archived), text = `${new Set(archived.map(s => s.examKey)).size} გავლილი, ${best.text}`;
@@ -76,7 +77,8 @@ function examColumn({ year, papers, archived }, missed) {
     ${more.length ? `<div class="wlc-extras">${more.join('')}</div>` : ''}
     <div class="wlc-acts">
       ${missed ? `<button class="wlc-act" onclick="hideWelcome(); startMistakes('${year}')">${wlcIcon('redo')}<span>შეცდომების ტესტი</span><small>${missed} კითხვა</small></button>` : ''}
-      <a class="wlc-act" href="pdf/${ANSWER_PDF[year]}.pdf" download="ბიოლოგიური ფსიქოლოგია – ${year} – ყველა კითხვა პასუხებით.pdf">${wlcIcon('down')}<span>ყველა კითხვა პასუხებით</span><small>PDF</small></a>
+      ${pdf(ANSWER_PDF[year], 'ყველა კითხვა პასუხებით')}
+      ${pdf(`${ANSWER_PDF[year]}-nabijebi`, 'კონსპექტი ნაბიჯ-ნაბიჯ')}
     </div>
   </section>`;
 }

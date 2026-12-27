@@ -1732,6 +1732,7 @@ body {
   background: #fff;
 }
 .wlc-tile    { min-height: 76px; }
+.wlc-tile:has(+ .wlc-about) { align-self: start; }   /* the note is taller than the button beside it */
 .wlc-about   { grid-column: span 2; align-self: center; padding-left: 4px; font-size: .8125rem; line-height: 1.4; color: var(--soft); text-wrap: pretty; }
 .wlc-extra   { min-height: 54px; flex: 1 1 0; min-width: 0; }
 .wlc-old     { flex-basis: 100%; }
@@ -1749,7 +1750,7 @@ body {
 .wlc-tile:hover, .wlc-extra:hover { background: #dbe6f6; border-color: var(--accent); }
 .is-run:hover, .is-mark:hover { background: #f6e3a0; }
 
-/* Its mistakes test and its PDF */
+/* Its mistakes test and its two PDFs */
 .wlc-acts { display: grid; gap: 8px; margin-top: auto; padding-top: 16px; }
 .wlc-act {
   display: flex;
@@ -1811,6 +1812,14 @@ body {
 
 @media (min-width: 600px) and (max-height: 680px) {
   #welcome-screen { padding-top: 8px; padding-bottom: 8px; }
+}
+
+@media (min-width: 1000px) and (max-height: 680px) {
+  #welcome-screen { padding-top: 6px; padding-bottom: 6px; }
+  .wlc-head { padding-top: 9px; padding-bottom: 9px; }
+  .wlc-cols { padding-top: 12px; padding-bottom: 10px; }
+  .wlc-acts { gap: 6px; padding-top: 8px; }
+  .wlc-tool { min-height: 54px; padding-top: 5px; padding-bottom: 5px; }
 }
 
 /* Narrow: one exam at a time */
