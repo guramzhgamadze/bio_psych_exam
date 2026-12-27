@@ -1,5 +1,5 @@
-// Self-check of js/practice.js (weak topics, reading advice, the mistakes test) and of the start page (js/welcome.js),
-// on made-up sessions.
+// Self-check on made-up sessions: js/practice.js (weak topics, reading advice, the mistakes test), the start page
+// (js/welcome.js) and the refresh of results after a change of the site (js/analytics.js).
 // usage: node tools/check_practice.js [--plant]     --plant breaks the code in several ways; every break must be noticed
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +12,7 @@ const SOURCE = ['data.js', 'topics.js', 'analytics.js', 'app.js', 'practice.js',
 const STATS = 'biopsych_exam_stats_v1', PROGRESS = 'biopsych_exam_progress_v1';
 
 function app([from, to] = ['', '']) {
-  const store = {}, listeners = {};
+  const store = {}, listeners = {}, statistics = { innerHTML: '', classList: { contains: () => false, add() {}, remove() {} } };
   const listen = (name, f) => { (listeners[name] = listeners[name] || []).push(f); };
   const element = () => new Proxy(function () {}, {
     get: (t, k) => k === 'classList' ? { contains: () => false, add() {}, remove() {}, toggle() {} } : k === Symbol.toPrimitive ? () => '' : k in t ? t[k] : element(),
@@ -20,13 +20,13 @@ function app([from, to] = ['', '']) {
   });
   const c = {
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
-    document: { getElementById: element, querySelector: element, querySelectorAll: () => [], addEventListener: listen, removeEventListener() {}, createElement: element, body: element() },
+    document: { getElementById: id => id === 'analytics-pane' ? statistics : element(), querySelector: element, querySelectorAll: () => [], addEventListener: listen, removeEventListener() {}, createElement: element, body: element() },
     alert() {}, confirm: () => true, console, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, CSS: { escape: s => s }, scrollTo() {}, addEventListener: listen, scrollY: 0,
   };
   c.window = c;
   vm.createContext(c);
   vm.runInContext(SOURCE.replace(from, () => to) + '\n;Object.assign(window, { EXAMS, TOPICS, TOPIC_OF, ANSWER_PDF, setAnswers: a => { answers = a; }, running: () => practice });', c);
-  return { c, store, fire: name => listeners[name].forEach(f => f()) };
+  return { c, store, statistics, fire: name => listeners[name].forEach(f => f()) };
 }
 
 // a finished exam: everything right, except `wrong` (another letter), `blank`, and the open answers graded in `grades`
@@ -142,11 +142,22 @@ function checkStartPage(plant) {
   html = c.welcomeHtml();
   [['I', 'good', '80%'], ['II', 'mid', '75%'], ['III', 'low', '50%']].forEach(([n, state, pct]) =>
     assert(html.includes(`is-${state}" onclick="openPaper('mt2v-${n.length}')" aria-label="შუალედური 2, ვარიანტი ${n}: ${pct}"`), `midterm 2, ${n}: ${pct} is ${state}`));
-  assert(html.includes('17 ვარიანტიდან 4 გავლილია'));
+  assert(html.includes('<small>7 გავლილი გამოცდა</small>'));
+  assert(!html.includes('ძველი ბუკლეტები'), 'only today\'s papers were taken');
   const missed = year => c.mistakesOf(c.knowledge(), year).length;
   assert(missed('შუალედური 2') > 0 && missed('შუალედური 1') === 0);
   assert(html.includes(`startMistakes('შუალედური 2')`) && html.includes(`<small>${missed('შუალედური 2')} კითხვა</small>`), 'the mistakes of midterm 2');
   assert(!html.includes(`startMistakes('შუალედური 1')`), 'midterm 1 has nothing to practise');
+
+  // booklets taken before the papers were rearranged: today's variants are other tests, but the page says what was done
+  store[STATS] = JSON.stringify({ sessions: [...sessions,
+    session(EXAMS, 'mt1-1', '2026-10-25T10:00:00Z', { wrong: tests('mt1-1').slice(0, 3), grades: marks('mt1-1', true) }),       // 27 of 30
+    session(EXAMS, 'mt1-1', '2026-10-26T10:00:00Z', { wrong: tests('mt1-1').slice(0, 6), grades: marks('mt1-1', true) }),
+    session(EXAMS, 'mt1-3', '2026-10-27T10:00:00Z', {})] });
+  assert.strictEqual(says('შუალედური 1, ვარიანტი I'), 'გაუვლელი');
+  assert.strictEqual(says('შუალედური 1, ძველი ბუკლეტები'), '2 გავლილი, 90%', 'two old booklets of midterm 1, the best result');
+  assert(!says('შუალედური 2, ძველი ბუკლეტები') && !says('ფინალური, ძველი ბუკლეტები'));
+  store[STATS] = JSON.stringify({ sessions });
 
   // an unfinished exam: saved while it runs and when it is left; deleted, it stays deleted whatever the browser does next
   c.startExam('mt1v-2');
@@ -176,10 +187,54 @@ function checkStartPage(plant) {
   assert.strictEqual(says('შუალედური 1, ვარიანტი II'), 'გაუვლელი');
 }
 
-const CHECKS = [checkPractice, checkStartPage];
+function checkRefresh(plant) {
+  const { c, store, statistics } = app(plant);
+  const { EXAMS } = c;
+  const saved    = () => JSON.parse(store[STATS]).sessions;
+  const outdated = () => saved().filter(s => c.isOutdated(s)).map(s => s.examKey);
+  const button   = () => { c.renderAnalytics(); return statistics.innerHTML.includes('recheckAllSessions()'); };
+
+  // every paper taken just now, by the code of the site itself: nothing to refresh
+  const keys = Object.keys(EXAMS).filter(k => !EXAMS[k].hidden);
+  keys.forEach(key => {
+    c.startExam(key);
+    c.setAnswers(Object.fromEntries(EXAMS[key].questions.map(q => q.type === 'mcq' ? [q.id, 'ა'] : ['open_' + q.id, 'პასუხი'])));
+    c.submitExam(true);
+  });
+  assert.strictEqual(saved().length, keys.length);
+  assert.deepStrictEqual(outdated(), [], 'a test taken just now has nothing to refresh');
+  assert(!button(), 'the refresh button after a new test');
+  assert(!statistics.innerHTML.includes('an-needs-recheck') && !statistics.innerHTML.includes('an-recheck-badge'));
+
+  // the key of one question changes on the site: only the test that holds it is marked and refreshed
+  const stats = JSON.parse(store[STATS]);
+  stats.sessions.find(s => s.examKey === 'finv-4').openGrades = Object.fromEntries(EXAMS['finv-4'].questions.filter(q => q.type === 'open').map(q => [q.id, true]));
+  store[STATS] = JSON.stringify(stats);
+  const before = saved(), points = c.computeReviewTotals(before.find(s => s.examKey === 'finv-4'), EXAMS['finv-4']).totalRight;
+  EXAMS['finv-4'].questions.find(q => q.answer === 'ა').answer = 'ბ';
+  assert.deepStrictEqual(outdated(), ['finv-4']);
+  assert(button() && statistics.innerHTML.includes('საიტზე შეიცვალა 1 გავლილი გამოცდის'));
+  assert.strictEqual((statistics.innerHTML.match(/an-needs-recheck/g) || []).length, 1);
+  c.recheckAllSessions();
+  assert.deepStrictEqual(outdated(), []);
+  assert(!button(), 'the button goes once the result is refreshed');
+  assert(statistics.innerHTML.includes(`>${points - 1} / 40</span>`) && statistics.innerHTML.includes(`(ადრე: ${points} / 40)`), 'the points before and after');
+  assert.deepStrictEqual(saved().filter(s => s.examKey !== 'finv-4'), before.filter(s => s.examKey !== 'finv-4'), 'the other results stay as they are');
+
+  // the next change is noticed too: a model answer, then a question
+  EXAMS['finv-4'].questions.find(q => q.type === 'open').single_answer += ' დამატება';
+  assert.deepStrictEqual(outdated(), ['finv-4']);
+  c.recheckAllSessions();
+  EXAMS['mt2v-1'].questions[0].text = 'შეცვლილი კითხვა';
+  assert.deepStrictEqual(outdated(), ['mt2v-1']);
+  c.recheckAllSessions();
+  assert(!button() && statistics.innerHTML.includes(`(ადრე: ${points} / 40)`), 'the former points are not forgotten');
+}
+
+const CHECKS = [checkPractice, checkStartPage, checkRefresh];
 if (!process.argv.includes('--plant')) {
   CHECKS.forEach(check => check());
-  console.log('practice.js, welcome.js: all checks passed');
+  console.log('practice, start page, refresh of results: all checks passed');
 } else {
   const plants = {
     'right answers taken for mistakes': ['k => !k.ok && (k.missedIn', 'k => k.ok && (k.missedIn'],
@@ -197,6 +252,12 @@ if (!process.argv.includes('--plant')) {
     'a narrow screen opens on another exam': ['if (!practice) openYear = exam.year;', ''],
     'a deleted exam comes back': ['  currentExamKey = null;   // nothing runs now', '  // nothing runs now'],
     'a background tab brings a deleted exam back': ['if (document.hidden && !localStorage.getItem(PROGRESS_KEY)) return;', ''],
+    'a new test asks for a refresh': ['sessions.filter(isOutdated).length', 'sessions.filter(s => !s.rechecked).length'],
+    'a changed key goes unnoticed': ['[r.qId, r.text, r.correct]', '[r.qId, r.text, (exam.questions.find(q => q.id === r.qId) || {}).answer]'],
+    'a changed model answer goes unnoticed': ['[r.qId, r.text, r.modelAnswer]', '[r.qId, r.text, (exam.questions.find(q => q.id === r.qId) || {}).single_answer]'],
+    'unchanged results refreshed as well': ['const outdated = stats.sessions.filter(isOutdated);', 'const outdated = stats.sessions;'],
+    'the former points forgotten': ['session.shift = [r + right, a + all];', ''],
+    'the old booklets forgotten': ['EXAMS[s.examKey] && EXAMS[s.examKey].hidden)', 'false)'],
     'a PDF button lost': ["'შუალედური 2': 'shualeduri-2'", "'შუალედური 2': 'shualeduri'"],
   };
   CHECKS.forEach(check => check());          // the code itself must pass, or every break would look noticed

@@ -490,7 +490,7 @@ ${incompleteNote}`;
   html += '</div>';
 
   // ── Session history (with expandable open answers) ──
-  html += `<div class="an-section-title" style="margin-top:28px">🕓 გამოცდების ისტორია</div>`;
+  html += `<div class="an-section-title" id="exam-history" style="margin-top:28px">🕓 გამოცდების ისტორია</div>`;
 
   [...sessions].reverse().forEach((s, idx) => {
     const sid   = `sess-${s.id}`;
@@ -507,17 +507,18 @@ ${incompleteNote}`;
       (r.items.length ? r.items.some(it => it.typed) : r.typed)
     );
 
-    const scoreDelta = s.rechecked && s.originalScore !== undefined && s.originalScore !== s.score
-      ? `<span class="an-sess-delta" title="განახლებამდე: ${s.originalScore}/${s.originalTotal}">(ადრე: ${s.originalScore}/${s.originalTotal})</span>`
+    const [right, all] = s.shift || [0, 0];   // what a corrected answer key changed in this result
+    const scoreDelta = right || all
+      ? `<span class="an-sess-delta" title="სანამ საიტზე პასუხი შეიცვლებოდა">(ადრე: ${combinedCorrect - right} / ${combinedTotal - all})</span>`
       : '';
-    const recheckBadge = s.rechecked
-      ? `<span class="an-recheck-badge" title="შედეგი განახლდა ახალი მონაცემებით">🔄</span>`
-      : `<span class="an-needs-recheck" title="ეს შედეგი ჯერ არ არის განახლებული">⚠️</span>`;
+    const recheckBadge = isOutdated(s)
+      ? `<span class="an-needs-recheck" title="ამ ტესტის კითხვა ან პასუხი საიტზე მას შემდეგ შეიცვალა, რაც გაიარეთ">⚠️</span>`
+      : s.rechecked ? `<span class="an-recheck-badge" title="შედეგი განახლდა ახალი მონაცემებით">🔄</span>` : '';
 
     html += `
 <div class="an-sess-card">
   <div class="an-sess-head" onclick="toggleSession('${sid}')">
-    <span class="an-exam-tag">${s.label}</span>
+    <span class="an-exam-tag">${s.label}${exam && exam.hidden ? ' (ძველი ბუკლეტი)' : ''}</span>
     <span class="an-date">${fmtDate(s.date)}</span>
     <span class="an-sess-score" id="an-sess-score-${s.id}">${combinedCorrect} / ${combinedTotal}</span>
     ${scoreDelta}
@@ -658,10 +659,10 @@ ${incompleteNote}`;
   }
 
   // ── Recheck + Reset ──
-  const anyUnrechecked = sessions.some(s => !s.rechecked);
+  const outdated = sessions.filter(isOutdated).length;
   html += `
 <div class="an-reset-wrap">
-  ${anyUnrechecked ? `<button class="an-recheck-btn" onclick="recheckAllSessions()">🔄 ძველი შედეგების განახლება</button>` : `<span class="an-recheck-done">✅ ყველა შედეგი განახლებულია</span>`}
+  ${outdated ? `<div class="an-recheck"><p>საიტზე შეიცვალა ${outdated} გავლილი გამოცდის კითხვა ან პასუხი.</p><button class="an-recheck-btn" onclick="recheckAllSessions()">🔄 შედეგების განახლება</button></div>` : ''}
   <div class="an-transfer-wrap">
     <button class="an-export-btn" onclick="exportForAI()">🤖 AI ანალიზისთვის</button>
     <button class="an-export-btn" onclick="exportStats()">📤 სტატისტიკის ექსპორტი</button>
@@ -687,13 +688,23 @@ function toggleSession(sid) {
 
 /* ── Recheck past sessions ───────────────────────────────────────────────── */
 
+// A session keeps a copy of its questions and answers. Has any of them changed on the site since then?
+function isOutdated(session) {
+  const exam = EXAMS[session.examKey];
+  if (!exam) return false;
+  const copy = [...session.mcqResults.map(r => [r.qId, r.text, r.correct]), ...(session.openResults || []).map(r => [r.qId, r.text, r.modelAnswer])];
+  const now  = ['mcq', 'open'].flatMap(type => exam.questions.filter(q => q.type === type)
+    .map(q => [q.id, q.text.slice(0, 120), type === 'mcq' ? q.answer : q.single_answer]));
+  return JSON.stringify(copy) !== JSON.stringify(now);
+}
+
 function recheckAllSessions() {
   const stats = loadStats();
+  const outdated = stats.sessions.filter(isOutdated);
   let changed = 0;
 
-  stats.sessions.forEach(session => {
+  outdated.forEach(session => {
     const exam = EXAMS[session.examKey];
-    if (!exam) return;
 
     // ── 1. Re-evaluate MCQ scores with current answer keys ──
     const mcqAnswers = {};
@@ -758,16 +769,14 @@ function recheckAllSessions() {
         };
       });
 
-    // ── 3. Save original score (only once) ──
-    if (!session.rechecked) {
-      session.originalScore = session.score;
-      session.originalTotal = session.total;
-      session.originalPct   = session.pct;
+    // ── 3. Remember what the new key changed ──
+    const right = newScore - (session.mcqScore ?? session.score);
+    const all   = newTotal - (session.mcqTotal ?? session.total);
+    if (right || all) {
+      changed++;
+      const [r, a] = session.shift || [0, 0];
+      session.shift = [r + right, a + all];
     }
-
-    const prevMcqScore = session.mcqScore ?? session.score;
-    const prevMcqTotal = session.mcqTotal ?? session.total;
-    if (prevMcqScore !== newScore || prevMcqTotal !== newTotal) changed++;
 
     session.mcqResults  = newMcqResults;
     session.openResults = newOpenResults;
@@ -781,8 +790,8 @@ function recheckAllSessions() {
   saveStats(stats);
 
   const msg = changed > 0
-    ? `განახლდა ${stats.sessions.length} გამოცდა. ${changed} შემთხვევაში ქულა შეიცვალა.`
-    : `განახლდა ${stats.sessions.length} გამოცდა. ქულები არ შეცვლილა.`;
+    ? `განახლდა ${outdated.length} გამოცდა. ${changed} შემთხვევაში ქულა შეიცვალა.`
+    : `განახლდა ${outdated.length} გამოცდა. ქულები არ შეცვლილა.`;
   alert(msg);
   renderAnalytics();
 }
@@ -1041,7 +1050,7 @@ function showAttemptPicker(year, ys) {
       <button class="attempt-item" onclick="openAttempt(${s.id})">
         <span class="attempt-no">#${ys.length - i}</span>
         <span class="attempt-date">${fmtDate(s.date)}</span>
-        <span class="attempt-variant">${s.variant ? 'ვარიანტი ' + s.variant : ''}</span>
+        <span class="attempt-variant">${s.variant ? 'ვარიანტი ' + s.variant : ''}${exam && exam.hidden ? ' (ძველი)' : ''}</span>
         <span class="attempt-mark">${mark}</span>
         <span class="attempt-pct" style="color:${col}">${pct ?? '—'}%</span>
       </button>

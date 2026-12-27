@@ -68,6 +68,11 @@ a { color: var(--accent); }
   border-bottom: 1px solid var(--line);
 }
 #bar[hidden] { display: none; }
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-weight: 600; text-decoration: none; }
+.back:hover { text-decoration: underline; text-underline-offset: 3px; }
+#bar .back { justify-content: center; min-width: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+#bar .back:hover { border-color: var(--accent); text-decoration: none; }
+.card .back { margin: -10px 0 8px; }
 #ttl {
   flex: 1 1 auto;
   min-width: 0;
@@ -177,6 +182,7 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
 </head>
 <body>
 <header id="bar" hidden>
+  <a class="back" href="../" aria-label="უკან" title="უკან">←<span class="wide">უკან</span></a>
   <button id="home" type="button" aria-label="ყველა წყარო" title="ყველა წყარო">☰</button>
   <div id="ttl"></div>
   <button id="prev" type="button" aria-label="წინა გვერდი" title="წინა გვერდი">‹</button>
@@ -379,7 +385,7 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     $('bar').hidden = true;
     const d = document.createElement('div');
     d.className = 'card';
-    d.innerHTML = html;
+    d.innerHTML = '<a class="back" href="../">← უკან</a>' + html;
     main.replaceChildren(d);
     return d;
   }
@@ -501,6 +507,11 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     else if (e.key === 'ArrowLeft') step(-1);
   });
   addEventListener('hashchange', route);
+  // „უკან“ leads to the start page. A page opened from an explanation has a tab of its own: closing it shows the
+  // question again (a browser that refuses to close it follows the link).
+  document.addEventListener('click', e => {
+    if (e.target.closest('.back') && history.length === 1 && document.referrer) window.close();
+  });
 
   /* ── start ── */
   (async () => {

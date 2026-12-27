@@ -1718,7 +1718,7 @@ body {
   text-wrap: pretty;
 }
 .wlc-tiles  { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.wlc-extras { display: flex; gap: 8px; margin-top: 8px; }
+.wlc-extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .wlc-tile,
 .wlc-extra {
   display: flex;
@@ -1733,6 +1733,7 @@ body {
 }
 .wlc-tile    { min-height: 76px; }
 .wlc-extra   { min-height: 54px; flex: 1 1 0; min-width: 0; }
+.wlc-old     { flex-basis: 100%; }
 .wlc-tile b  { font-size: 1.3rem; font-weight: 600; line-height: 1; }
 .wlc-extra b { font-size: .875rem; font-weight: 600; line-height: 1.25; }
 .wlc-exam button > span { font-size: .8125rem; font-weight: 500; line-height: 1.25; }
@@ -1853,7 +1854,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .wlc-card * { transition: none !important; }
 }
-#weak-topics { scroll-margin-top: 14px; }   /* the start page scrolls the statistics to it */
+#weak-topics, #exam-history { scroll-margin-top: 14px; }   /* the start page scrolls the statistics to it */
 
 /* ── SELECT-THREE answer boxes ─────────────────────────────────────────── */
 .s3-wrap { flex-shrink: 0; }
@@ -1890,6 +1891,7 @@ body {
 
 /* ── Recheck styles ─────────────────────────────────────────────────────── */
 .an-recheck-btn {
+  font-family: inherit;
   background: var(--accent, #2563eb);
   color: #fff;
   border: none;
@@ -1901,10 +1903,18 @@ body {
   transition: opacity 0.15s;
 }
 .an-recheck-btn:hover { opacity: 0.85; }
-.an-recheck-done {
-  color: var(--green, #16a34a);
-  font-size: 0.9rem;
-  font-weight: 600;
+.an-recheck {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: #fbf0c6;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  font-size: 0.95rem;
 }
 .an-sess-delta {
   font-size: 0.78rem;

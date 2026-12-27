@@ -20,16 +20,21 @@ let openYear = null;   // the exam a narrow screen shows; a wide one shows them 
 const isVariant = paper => paper.exam.variantLabel === `ვარიანტი ${paper.exam.variant}`;   // the other papers are extra practice
 const unbroken  = text => text.replace(/ /g, '&nbsp;');
 
-// What the button of a paper says: it is unfinished, its open answers still wait for the student's own marks, the best
-// result, or that it has not been taken yet (not „ახალი“: students take that for a newly added test).
-function paperState(key, sessions, saved) {
-  if (saved && saved.examKey === key) return { state: 'run', text: 'დაწყებული' };
-  const tries = sessions.filter(s => s.examKey === key).map(s => ({ id: s.id, ...computeReviewTotals(s, EXAMS[key]) }));
-  if (!tries.length) return { state: 'new', text: 'გაუვლელი' };
-  const done = tries.filter(t => t.complete).map(t => t.finalPct);
+// The best finished attempt, or that the open answers still wait for the student's own marks
+function bestResult(sessions) {
+  const tries = sessions.map(s => ({ id: s.id, ...computeReviewTotals(s, EXAMS[s.examKey]) }));
+  const done  = tries.filter(t => t.complete).map(t => t.finalPct);
   if (!done.length) return { state: 'mark', text: 'შეაფასეთ', review: tries[tries.length - 1].id };
   const pct = Math.max(...done);
-  return { state: pct >= 80 ? 'good' : pct >= 55 ? 'mid' : 'low', text: `${pct}%`, done: true };
+  return { state: pct >= 80 ? 'good' : pct >= 55 ? 'mid' : 'low', text: `${pct}%` };
+}
+
+// What the button of a paper says: unfinished, its result, or not taken yet (not „ახალი“: students take that for a
+// newly added test).
+function paperState(key, sessions, saved) {
+  if (saved && saved.examKey === key) return { state: 'run', text: 'დაწყებული' };
+  const tries = sessions.filter(s => s.examKey === key);
+  return tries.length ? bestResult(tries) : { state: 'new', text: 'გაუვლელი' };
 }
 
 function openPaper(key) {
@@ -53,17 +58,22 @@ function unfinished(saved) {
   </div>`;
 }
 
-function examColumn({ year, papers }, missed) {
+function examColumn({ year, papers, archived }, missed) {
   const variants = papers.filter(isVariant), extras = papers.filter(p => !isVariant(p));
   const first  = variants[0].exam;
   const count  = type => first.questions.filter(q => q.type === type).length;
   const open   = count('open') === 1 ? '1 თემა' : `${count('open')} ღია კითხვა`;   // the one open question of midterm 2 is an essay topic
   const button = (p, cls, name, text) => `<button class="${cls} is-${p.state}" onclick="openPaper('${p.key}')" aria-label="${year}, ${p.exam.variantLabel}: ${text}"><b>${name}</b><span>${text}</span></button>`;
+  const more = extras.map(p => button(p, 'wlc-extra', p.exam.variantLabel, p.state === 'new' ? `${p.exam.questions.length} კითხვა` : p.text));
+  if (archived.length) {
+    const best = bestResult(archived), text = `${new Set(archived.map(s => s.examKey)).size} გავლილი, ${best.text}`;
+    more.push(`<button class="wlc-extra wlc-old is-${best.state}" onclick="pickAnalytics('exam-history')" aria-label="${year}, ძველი ბუკლეტები: ${text}"><b>ძველი ბუკლეტები</b><span>${text}</span></button>`);
+  }
   return `<section class="wlc-exam${year === openYear ? ' is-open' : ''}" data-year="${year}">
     <h2>${year}</h2>
     <p class="wlc-format">${variants.length} ვარიანტი, თითოში ${count('mcq')} ტესტი და ${unbroken(open)}. დრო: ${unbroken(first.duration)}</p>
     <div class="wlc-tiles">${variants.map(p => button(p, 'wlc-tile', p.exam.variant, p.text)).join('')}</div>
-    ${extras.length ? `<div class="wlc-extras">${extras.map(p => button(p, 'wlc-extra', p.exam.variantLabel, p.state === 'new' ? `${p.exam.questions.length} კითხვა` : p.text)).join('')}</div>` : ''}
+    ${more.length ? `<div class="wlc-extras">${more.join('')}</div>` : ''}
     <div class="wlc-acts">
       ${missed ? `<button class="wlc-act" onclick="hideWelcome(); startMistakes('${year}')">${wlcIcon('redo')}<span>შეცდომების ტესტი</span><small>${missed} კითხვა</small></button>` : ''}
       <a class="wlc-act" href="pdf/${ANSWER_PDF[year]}.pdf" download="ბიოლოგიური ფსიქოლოგია – ${year} – ყველა კითხვა პასუხებით.pdf">${wlcIcon('down')}<span>ყველა კითხვა პასუხებით</span><small>PDF</small></a>
@@ -76,8 +86,10 @@ function welcomeHtml() {
   const progress = loadProgress();
   const saved    = progress && EXAMS[progress.examKey] ? progress : null;
   const known    = knowledge();
-  const exams    = examGroups().map(g => ({ year: g.year, papers: g.variants.map(v => ({ ...v, ...paperState(v.key, sessions, saved) })) }));
-  const variants = exams.flatMap(e => e.papers.filter(isVariant));
+  const exams    = examGroups().map(g => ({
+    year: g.year, papers: g.variants.map(v => ({ ...v, ...paperState(v.key, sessions, saved) })),
+    archived: sessions.filter(s => s.year === g.year && EXAMS[s.examKey] && EXAMS[s.examKey].hidden),   // taken before the papers were rearranged
+  }));
 
   // a narrow screen opens on the exam the student worked on last, for a new student on the last one
   const isExam = year => exams.some(e => e.year === year);
@@ -96,7 +108,7 @@ function welcomeHtml() {
       <button class="wlc-tool" onclick="pickAnalytics('weak-topics')"${sessions.length ? '' : ' disabled'}>${tool('target', 'სუსტი თემები',
         !sessions.length ? 'გამოჩნდება პირველი ვარიანტის შემდეგ' : weak ? weak.title : 'შეცდომა არ გაქვთ')}</button>
       <button class="wlc-tool" onclick="pickAnalytics()">${tool('chart', 'სტატისტიკა',
-        sessions.length ? `${variants.length} ვარიანტიდან ${variants.filter(p => p.done).length} გავლილია` : 'ჯერ ცარიელია')}</button>
+        sessions.length ? `${sessions.length} გავლილი გამოცდა` : 'ჯერ ცარიელია')}</button>
       <a class="wlc-tool" href="wyaro/">${tool('book', 'წყაროები', 'იოსელიანის წიგნი და სლაიდები')}</a>
     </div>`;
 }
