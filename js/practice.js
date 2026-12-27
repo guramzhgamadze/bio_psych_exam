@@ -91,6 +91,20 @@ function leavePractice() {
   closeReview();   // back to the statistics, with the mistakes counted anew
 }
 
+/* ── The topics ─────────────────────────────────────────────────────────── */
+function topicResults(known) {
+  return TOPICS.map((t, i) => {
+    const all  = known.filter(k => TOPIC_OF[k.q.bank][0] === i);
+    const bad  = all.filter(k => !k.ok);
+    // what to read: the readings behind the missed questions, the one behind most of them first
+    const hits = n => bad.filter(k => TOPIC_OF[k.q.bank][1].includes(n)).length;
+    const read = t.read.map((html, n) => ({ html, hits: hits(n) })).filter(r => r.hits).sort((a, b) => b.hits - a.hits);
+    return { i, title: t.title, n: all.length, bad: bad.length, read, pct: Math.round((all.length - bad.length) / all.length * 100) };
+  });
+}
+
+const weakFirst = topics => topics.filter(t => t.bad).sort((a, b) => a.pct - b.pct || b.bad - a.bad);
+
 /* ── The panel on the statistics page ───────────────────────────────────── */
 function practicePanel() {
   const known = knowledge();
@@ -104,15 +118,8 @@ function practicePanel() {
     return `<button class="pr-exam" onclick="startMistakes('${year}')"${list.length ? '' : ' disabled'}><strong>${year}</strong><span>${sub}</span></button>`;
   }).join('');
 
-  const topics = TOPICS.map((t, i) => {
-    const all  = known.filter(k => TOPIC_OF[k.q.bank][0] === i);
-    const bad  = all.filter(k => !k.ok);
-    // what to read: the readings behind the missed questions, the one behind most of them first
-    const hits = n => bad.filter(k => TOPIC_OF[k.q.bank][1].includes(n)).length;
-    const read = t.read.map((html, n) => ({ html, hits: hits(n) })).filter(r => r.hits).sort((a, b) => b.hits - a.hits);
-    return { i, title: t.title, n: all.length, bad: bad.length, read, pct: Math.round((all.length - bad.length) / all.length * 100) };
-  });
-  const weak = topics.filter(t => t.bad).sort((a, b) => a.pct - b.pct || b.bad - a.bad).map(topicCard);
+  const topics = topicResults(known);
+  const weak = weakFirst(topics).map(topicCard);
   const line = (label, list) => list.length ? `<p class="pr-line"><strong>${label}</strong> ${list.map(t => t.title).join(' · ')}</p>` : '';
 
   return `
@@ -121,7 +128,7 @@ function practicePanel() {
 <div class="pr-exams">${exams}</div>
 <p class="pr-line">სწორად ნაპასუხები კითხვა ამ სიიდან ამოდის. ვარჯიში გამოცდების შედეგებს არ ცვლის, სუსტ თემებში კი აისახება.${tooMany ? ` ერთ ტესტში მაქსიმუმ ${MAX_TESTS} ტესტური და ${MAX_OPEN} ღია კითხვაა, დანარჩენი შემდეგ ტესტში მოვა.` : ''}</p>
 
-<div class="an-section-title" style="margin-top:28px">🎯 სუსტი თემები: სად გიჭირთ და რა იმეცადინოთ</div>
+<div class="an-section-title" id="weak-topics" style="margin-top:28px">🎯 სუსტი თემები: სად გიჭირთ და რა იმეცადინოთ</div>
 ${weak.slice(0, WEAK_SHOWN).join('')}
 ${weak.length > WEAK_SHOWN ? `<details class="pr-more"><summary>კიდევ ${weak.length - WEAK_SHOWN} თემა შეცდომებით</summary>${weak.slice(WEAK_SHOWN).join('')}</details>` : ''}
 ${line('შეცდომა არ გაქვთ:', topics.filter(t => t.n && !t.bad))}

@@ -1,2 +1,3 @@
 # Encrypted reader pages: never convert line endings
 *.bin binary
+*.pdf binary

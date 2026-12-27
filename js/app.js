@@ -124,6 +124,7 @@ function showAnalytics() {
   document.querySelectorAll('.cover-pane').forEach(p => p.classList.remove('active'));
   const ap = document.getElementById('analytics-pane');
   ap.classList.add('active');
+  updateMobileLabel('სტატისტიკა', null);
   renderAnalytics();
 }
 
@@ -131,51 +132,6 @@ function showAnalytics() {
 function buildSelectionScreen() {
   buildNav();
   const app = document.getElementById('app');
-  // Build welcome grid: one card per exam group, in exam.order
-  const grid = document.getElementById('wlc-year-grid');
-  if (grid) {
-    examGroups().forEach(({ year, variants }) => {
-      const hasVariants = variants.length > 1;
-      const card = document.createElement('div');
-      card.className = 'wlc-year-card';
-
-      // Best % for this group — whole-test totals, COMPLETE attempts only
-      // (consistent with the statistics page).
-      const stats = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"sessions":[]}'); } catch { return {sessions:[]}; } })();
-      const yearSessions = stats.sessions.filter(s => s.year === year);
-      const completePcts = yearSessions
-        .map(s => (EXAMS[s.examKey] && typeof computeReviewTotals === 'function') ? computeReviewTotals(s, EXAMS[s.examKey]) : null)
-        .filter(t => t && t.complete && t.finalPct !== null)
-        .map(t => t.finalPct);
-      const bestPct = completePcts.length ? Math.max(...completePcts) : null;
-
-      let innerHtml = `<div class="wlc-year-num">${year}</div>`;
-
-      if (bestPct !== null) {
-        const col = bestPct >= 80 ? 'var(--green)' : bestPct >= 55 ? '#e08800' : 'var(--red)';
-        innerHtml += `<div class="wlc-year-best" style="color:${col}">${bestPct}%</div>`;
-      } else {
-        innerHtml += `<div class="wlc-year-best wlc-year-new">ახალი</div>`;
-      }
-
-      if (hasVariants) {
-        innerHtml += '<div class="wlc-var-btns">';
-        variants.forEach(({key, exam}) => {
-          innerHtml += `<button class="wlc-var-btn" onclick="pickYear('${year}');setVariant('${key}')">${exam.variantLabel}</button>`;
-        });
-        innerHtml += '</div>';
-        card.innerHTML = innerHtml;
-        card.classList.add('wlc-has-variants');
-      } else {
-        card.innerHTML = innerHtml;
-        card.onclick = () => pickYear(year);
-        card.classList.add('wlc-clickable');
-      }
-
-      grid.appendChild(card);
-    });
-  }
-
   Object.entries(EXAMS).forEach(([key, exam]) => {
     const mcqs  = exam.questions.filter(q => q.type === 'mcq').length;
     const opens = exam.questions.filter(q => q.type === 'open').length;
@@ -249,6 +205,7 @@ const PROGRESS_KEY = 'biopsych_exam_progress_v1';   // own key: the national-exa
 function saveProgress() {
   if (!currentExamKey || submitted || practice) return;   // practice must not overwrite an unfinished exam
   try {
+    if (document.hidden && !localStorage.getItem(PROGRESS_KEY)) return;   // deleted in another tab: a background tab must not bring it back
     localStorage.setItem(PROGRESS_KEY, JSON.stringify({
       examKey:     currentExamKey,
       qIndex:      currentQIndex,
@@ -276,7 +233,7 @@ function clearProgress() {
 
 function resumeExam() {
   const p = loadProgress();
-  if (!p || !EXAMS[p.examKey]) { clearProgress(); renderResumeBanner(); return; }
+  if (!p || !EXAMS[p.examKey]) { clearProgress(); renderWelcome(); return; }
 
   const exam = EXAMS[p.examKey];
   currentExamKey = p.examKey;
@@ -304,39 +261,7 @@ function resumeExam() {
 function discardProgress() {
   if (!confirm('დაუსრულებელი გამოცდის წაშლა?')) return;
   clearProgress();
-  renderResumeBanner();
-}
-
-// Resume banner shown on the welcome screen when a saved exam exists
-function renderResumeBanner() {
-  const card = document.querySelector('.wlc-card');
-  if (!card) return;
-  const old = document.getElementById('wlc-resume-banner');
-  if (old) old.remove();
-
-  const p = loadProgress();
-  if (!p || !EXAMS[p.examKey]) return;
-
-  const exam   = EXAMS[p.examKey];
-  const mcqs   = exam.questions.filter(q => q.type === 'mcq');
-  const done   = mcqs.filter(q => (p.answers || {})[q.id] !== undefined).length;
-
-  const banner = document.createElement('div');
-  banner.id = 'wlc-resume-banner';
-  banner.className = 'wlc-resume-banner';
-  banner.innerHTML = `
-    <div class="wlc-resume-info">
-      <span class="wlc-resume-icon">⏳</span>
-      <div class="wlc-resume-text">
-        <div class="wlc-resume-title">დაუსრულებელი გამოცდა — ${exam.year} · ${exam.variantLabel}</div>
-        <div class="wlc-resume-sub">გაგრძელება იქიდან, სადაც გაჩერდით · ${done}/${mcqs.length} ტესტური შევსებული</div>
-      </div>
-    </div>
-    <div class="wlc-resume-actions">
-      <button class="wlc-resume-btn" onclick="resumeExam()">▶ გაგრძელება</button>
-      <button class="wlc-resume-discard" onclick="discardProgress()">წაშლა</button>
-    </div>`;
-  card.insertBefore(banner, card.firstChild);
+  renderWelcome();
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -349,6 +274,7 @@ function startExam(examKey) {
   answers        = {};
   submitted      = false;
   const exam = EXAMS[examKey];
+  if (!practice) openYear = exam.year;   // a narrow start page will open on this exam
   secondsLeft    = examSeconds(exam);
   document.getElementById('exam-topbar-date').textContent  = exam.date;
   document.getElementById('exam-title-bar').textContent    = exam.title;
@@ -367,6 +293,7 @@ function exitExam() {
   if (!confirm(practice ? 'გასვლა? ამ ვარჯიშის პასუხები არ შეინახება.' : 'გასვლა? პროგრესი შეინახება.')) return;
   saveProgress();
   stopTimer();
+  currentExamKey = null;   // nothing runs now: a refresh must not save the exam again after it was deleted
   document.removeEventListener('keydown', handleKey);
   document.getElementById('exam-screen').style.display    = 'none';
   if (practice) return leavePractice();
@@ -1166,7 +1093,6 @@ function drawerShowAnalytics() {
   hideWelcome();
   showAnalytics();
   document.querySelectorAll('.drawer-year-btn').forEach(b => b.classList.remove('active'));
-  updateMobileLabel('სტატისტიკა', null);
   closeMobileMenu();
 }
 
@@ -1196,7 +1122,8 @@ function showWelcome() {
   const welcome = document.getElementById('welcome-screen');
   if (welcome) welcome.style.display = 'flex';
 
-  renderResumeBanner();
+  renderWelcome();       // welcome.js
+  window.scrollTo(0, 0);
 }
 
 function hideWelcome() {
@@ -1218,9 +1145,10 @@ function pickYear(year) {
   setYear(year);
 }
 
-function pickAnalytics() {
+function pickAnalytics(section) {
   hideWelcome();
   showAnalytics();
+  if (section) document.getElementById(section).scrollIntoView();
 }
 
 function goHome() {
@@ -1287,7 +1215,7 @@ document.addEventListener('click', function (e) {
 /* ── Bootstrap ─────────────────────────────────────────────────────────── */
 window.addEventListener('DOMContentLoaded', () => {
   buildSelectionScreen();
-  showWelcome();   // renders the resume banner if a saved exam exists
+  showWelcome();
 });
 
 // Final safety net: persist the moment the tab is closed/refreshed/backgrounded

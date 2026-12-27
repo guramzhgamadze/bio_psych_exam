@@ -1616,263 +1616,244 @@ body {
 }
 
 /* ════════════════════════════════════════════════════════════
-   WELCOME SCREEN
+   START PAGE  (js/welcome.js)
+   Wide screens show the exams side by side, narrow ones one at a time.
 ════════════════════════════════════════════════════════════ */
-
-/* Full-screen backdrop */
 #welcome-screen {
+  --line:     #ddd2bb;
+  --soft:     #57534b;
+  --done:     #e9eff8;   /* a paper with a result */
+  --care:     #fbf0c6;   /* a paper that waits for the student */
+  --care-ink: #5c4700;
+  --edge:     36px;      /* where the text of the card begins */
   position: fixed;
   inset: 0;
   z-index: 50;
   display: flex;
-  align-items: stretch;
-  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: 28px;
   background: var(--bg);
-  padding: clamp(16px, 2.5vw, 36px);
-  box-sizing: border-box;
 }
-
-/* Card stretches to fill the padded viewport */
 .wlc-card {
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  border-radius: clamp(8px, 1.2vw, 16px);
-  box-shadow: 0 6px 40px rgba(0,0,0,.15);
   width: 100%;
-  max-width: 960px;
-  /* Let the card grow to fill height, not shrink-wrap */
-  flex: 1;
+  max-width: 1120px;
+  margin: auto;
   overflow: hidden;
-  margin: 0 auto;
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: 0 4px 22px rgba(60, 45, 20, .12);
+  font-size: 1rem;
+}
+.wlc-card button,
+.wlc-card a {
+  font-family: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.wlc-card :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wlc-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* ── Header ── */
-.wlc-header {
-  background: var(--accent);
-  color: #fff;
-  padding: clamp(14px, 2.5vh, 30px) clamp(20px, 4vw, 52px);
+.wlc-head {
   display: flex;
   align-items: center;
-  gap: clamp(12px, 2vw, 28px);
-  flex-shrink: 0;
+  gap: 18px;
+  padding: 22px var(--edge);
+  background: var(--accent);
+  color: #fff;
 }
-
 .wlc-logo {
-  height: clamp(36px, 5vh, 60px);
-  width: auto;
-  flex-shrink: 0;
-  background: #fff;
-  border-radius: 7px;
-  padding: 5px 9px;
-  object-fit: contain;
-}
-
-.wlc-org {
-  font-size: clamp(.65rem, 1.1vw, .8rem);
-  opacity: .75;
-  margin-bottom: 3px;
-}
-
-.wlc-title {
-  font-family: 'Noto Serif Georgian', serif;
-  font-size: clamp(1.1rem, 3vw, 2.2rem);
-  font-weight: 700;
-  line-height: 1.15;
-  margin-bottom: 3px;
-}
-
-.wlc-subtitle {
-  font-size: clamp(.65rem, 1.1vw, .82rem);
-  opacity: .65;
-}
-
-/* ── Section label ── */
-.wlc-section-label {
-  font-size: clamp(.65rem, 1vw, .75rem);
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: clamp(10px, 1.8vh, 20px) clamp(20px, 4vw, 52px) clamp(6px, 1vh, 12px);
-  flex-shrink: 0;
-}
-
-/* ── Year grid — fills remaining vertical space ── */
-.wlc-year-grid {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  /* Rows grow equally to fill space */
-  grid-template-rows: repeat(2, 1fr);
-  gap: clamp(6px, 1vw, 14px);
-  padding: 0 clamp(20px, 4vw, 52px) clamp(10px, 1.5vh, 18px);
-  flex: 1;          /* absorb all leftover height */
-  min-height: 0;    /* allow flex child to shrink */
+  place-items: center;
+  width: 52px;
+  height: 42px;
+  flex: none;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 24px;
 }
+.wlc-head h1 { font: 700 1.7rem/1.2 'Noto Serif Georgian', serif; }
+.wlc-head p  { margin-top: 3px; font-size: .9rem; color: #d5deec; }
 
-/* ── Year cards ── */
-.wlc-year-card {
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: clamp(5px, .7vw, 10px);
+/* An unfinished exam */
+.wlc-unfinished {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px var(--edge);
+  background: var(--care);
+  border-bottom: 1px solid var(--gold);
+}
+.wlc-unfinished p      { flex: 1; min-width: 0; }
+.wlc-unfinished strong { display: block; font-size: .95rem; font-weight: 600; color: #2c2300; }
+.wlc-unfinished span   { font-size: .85rem; color: var(--care-ink); }
+.wlc-unfinished button { min-height: 44px; border: 0; border-radius: 8px; font-size: .9rem; font-weight: 600; }
+.wlc-card .wlc-resume  { padding: 0 20px; background: var(--accent); color: #fff; }
+.wlc-card .wlc-resume:hover { background: #14306a; }
+.wlc-card .wlc-discard { padding: 0 14px; background: none; color: var(--care-ink); }
+.wlc-discard:hover     { text-decoration: underline; text-underline-offset: 3px; }
+
+/* One exam */
+.wlc-tabs { display: none; }
+.wlc-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 24px 14px 22px; }
+.wlc-exam { display: flex; flex-direction: column; min-width: 0; padding: 0 calc(var(--edge) - 14px); }
+.wlc-exam + .wlc-exam { border-left: 1px solid var(--line); }
+.wlc-exam h2 { font: 700 1.35rem/1.25 'Noto Serif Georgian', serif; color: var(--accent); }
+.wlc-format {
+  min-height: 3em;   /* two lines in every column: the tiles start at one height */
+  margin: 5px 0 16px;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+.wlc-tiles  { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wlc-extras { display: flex; gap: 8px; margin-top: 8px; }
+.wlc-tile,
+.wlc-extra {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(3px, .5vh, 7px);
-  transition: border-color .15s, background .15s, transform .13s, box-shadow .15s;
-  min-height: 0;
-  padding: clamp(4px, 1vh, 10px) clamp(4px, .5vw, 8px);
+  gap: 5px;
+  padding: 6px 2px;
+  border: 1.5px solid var(--accent);
+  border-radius: 9px;
+  background: #fff;
 }
+.wlc-tile    { min-height: 76px; }
+.wlc-extra   { min-height: 54px; flex: 1 1 0; min-width: 0; }
+.wlc-tile b  { font-size: 1.3rem; font-weight: 600; line-height: 1; }
+.wlc-extra b { font-size: .875rem; font-weight: 600; line-height: 1.25; }
+.wlc-exam button > span { font-size: .8125rem; font-weight: 500; line-height: 1.25; }
 
-.wlc-year-card.wlc-clickable {
-  cursor: pointer;
-}
-.wlc-year-card.wlc-clickable:hover {
-  background: #dde8fa;
-  border-color: var(--accent);
-  transform: translateY(-3px);
-  box-shadow: 0 5px 18px rgba(27,60,112,.18);
-}
-.wlc-year-card.wlc-clickable:active { transform: translateY(0); }
+.wlc-exam .is-new > span { color: var(--soft); font-weight: 400; }
+.is-good, .is-mid, .is-low { background: var(--done); border-color: var(--done); }
+.is-good > span { color: #236627; }
+.is-mid > span  { color: #8a4d00; }
+.is-low > span  { color: #b3261e; }
+.is-run, .is-mark { background: var(--care); border-color: var(--gold); }
+.is-run > span, .is-mark > span { color: var(--care-ink); }
+.wlc-tile:hover, .wlc-extra:hover { background: #dbe6f6; border-color: var(--accent); }
+.is-run:hover, .is-mark:hover { background: #f6e3a0; }
 
-.wlc-year-num {
-  font-family: 'Noto Serif Georgian', serif;
-  font-size: clamp(1rem, 1.8vw, 1.7rem);
-  font-weight: 700;
-  color: var(--accent);
-  line-height: 1;
-}
-
-.wlc-year-best {
-  font-size: clamp(.62rem, 1vw, .8rem);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.wlc-year-new {
-  font-size: clamp(.58rem, .9vw, .72rem);
-  color: var(--muted);
-  font-style: italic;
-  line-height: 1;
-}
-
-/* Multi-variant cards */
-.wlc-has-variants { gap: clamp(4px, .7vh, 8px); }
-
-.wlc-var-btns {
-  display: flex;
-  gap: clamp(3px, .5vw, 7px);
-}
-
-.wlc-var-btn {
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  padding: clamp(3px, .5vh, 6px) clamp(7px, 1vw, 13px);
-  border-radius: 4px;
-  font-family: 'Noto Sans Georgian', sans-serif;
-  font-size: clamp(.58rem, .9vw, .74rem);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .15s, color .15s, transform .12s, box-shadow .15s;
-}
-.wlc-var-btn:hover  { background: var(--gold); color: var(--accent); transform: translateY(-2px); box-shadow: 0 3px 10px rgba(0,0,0,.22); }
-.wlc-var-btn:active { transform: translateY(0) scale(.95); box-shadow: none; }
-
-/* ── Actions bar ── */
-.wlc-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: clamp(10px, 1.4vw, 24px);
-  align-items: center;
-  padding: clamp(8px, 1.2vh, 16px) clamp(20px, 4vw, 52px);
-  border-top: 1px solid var(--border);
-  background: #fafaf8;
-  flex-shrink: 0;
-}
-
-.wlc-stats-btn {
-  text-decoration: none;
+/* Its mistakes test and its PDF */
+.wlc-acts { display: grid; gap: 8px; margin-top: auto; padding-top: 16px; }
+.wlc-act {
   display: flex;
   align-items: center;
-  gap: 7px;
-  background: none;
-  border: 1.5px solid var(--border);
-  color: var(--muted);
-  padding: clamp(6px, .8vh, 10px) clamp(14px, 1.8vw, 22px);
-  border-radius: 6px;
-  font-family: 'Noto Sans Georgian', sans-serif;
-  font-size: clamp(.7rem, 1.1vw, .86rem);
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font-size: .84rem;
   font-weight: 500;
-  cursor: pointer;
-  transition: all .18s;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
 }
-.wlc-stats-btn:hover { border-color: var(--accent); color: var(--accent); background: #eef3ff; }
-.wlc-stats-icon { font-size: clamp(.8rem, 1.2vw, 1rem); }
+.wlc-act:hover { background: #f3f6fb; border-color: var(--accent); }
+.wlc-exam .wlc-act > span { font-size: inherit; }
+.wlc-act small { margin-left: auto; font-size: .8125rem; font-weight: 600; color: var(--soft); white-space: nowrap; }
 
-/* ── Resume (autosave) banner ── */
-.wlc-resume-banner {
+/* What concerns all exams */
+.wlc-tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--line); background: #f8f4ea; }
+.wlc-tool {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin: clamp(10px, 1.6vh, 18px) clamp(20px, 4vw, 52px) 0;
-  padding: clamp(10px, 1.4vh, 16px) clamp(14px, 2vw, 22px);
-  background: #fff8e6;
-  border: 1.5px solid #e0b400;
-  border-left: 5px solid #e0b400;
-  border-radius: 8px;
+  gap: 12px;
+  min-height: 74px;
+  padding: 12px 20px;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: none;
 }
-.wlc-resume-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.wlc-resume-icon { font-size: clamp(1.3rem, 2.4vw, 1.8rem); flex-shrink: 0; }
-.wlc-resume-title { font-weight: 700; color: var(--accent); font-size: clamp(.85rem, 1.4vw, 1rem); }
-.wlc-resume-sub   { color: var(--muted); font-size: clamp(.72rem, 1.2vw, .85rem); margin-top: 2px; }
-.wlc-resume-actions { display: flex; gap: 8px; flex-shrink: 0; }
-.wlc-resume-btn {
-  background: var(--green); color: #fff; border: none;
-  padding: clamp(7px, 1vh, 11px) clamp(14px, 1.8vw, 22px);
-  border-radius: 6px; font-weight: 600; cursor: pointer;
-  font-family: inherit; font-size: clamp(.78rem, 1.2vw, .9rem);
-}
-.wlc-resume-btn:hover { filter: brightness(1.08); }
-.wlc-resume-discard {
-  background: none; color: var(--muted); border: 1.5px solid var(--border);
-  padding: clamp(7px, 1vh, 11px) clamp(12px, 1.6vw, 18px);
-  border-radius: 6px; cursor: pointer;
-  font-family: inherit; font-size: clamp(.78rem, 1.2vw, .9rem);
-}
-.wlc-resume-discard:hover { border-color: var(--red); color: var(--red); background: #fff0f0; }
+.wlc-tool:first-child { padding-left: var(--edge); }
+.wlc-tool + .wlc-tool { border-left: 1px solid var(--line); }
+.wlc-tool strong,
+.wlc-tool small  { display: block; line-height: 1.35; }
+.wlc-tool strong { font-size: .9rem; font-weight: 600; }
+.wlc-tool small  { font-size: .8rem; color: var(--soft); }
+.wlc-tool:not(:disabled):hover { background: #efe8d8; }
+.wlc-card .wlc-tool:disabled   { color: #6f6a60; cursor: default; }
 
-/* ── Responsive ── */
-
-/* Tablet */
-@media (max-width: 720px) {
-  #welcome-screen    { padding: 12px; }
-  .wlc-year-grid     { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); }
-  .wlc-header        { padding: 12px 16px; }
+/* Three columns still fit a small laptop or a tablet on its side */
+@media (max-width: 1119px) {
+  #welcome-screen { --edge: 28px; padding: 20px 14px; }
 }
 
-/* Mobile portrait */
-@media (max-width: 480px) {
-  /* 100dvh = the *visible* viewport (excludes the browser address bar), so the
-     card never forces the page taller than the screen → no empty scroll space.
-     align-items:center keeps a short card balanced; a tall card grows the
-     container and scrolls naturally with no trailing gap. */
-  #welcome-screen    { position: static; min-height: 100vh; min-height: 100dvh; align-items: center; padding: 10px; }
-  .wlc-card          { flex: none; }
-  .wlc-year-grid     { grid-template-columns: repeat(4, 1fr); grid-template-rows: none; flex: none; height: auto; }
-  .wlc-year-card     { aspect-ratio: 1; }
+/* A laptop window is low: everything still fits without scrolling */
+@media (min-width: 600px) and (max-height: 800px) {
+  #welcome-screen { padding-top: 14px; padding-bottom: 14px; }
+  .wlc-head       { padding-top: 14px; padding-bottom: 14px; }
+  .wlc-unfinished { padding-top: 7px; padding-bottom: 7px; }
+  .wlc-cols       { padding-top: 18px; padding-bottom: 16px; }
+  .wlc-format     { margin-bottom: 12px; }
+  .wlc-tile       { min-height: 66px; }
+  .wlc-acts       { padding-top: 12px; }
+  .wlc-tool       { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
 }
 
-/* Landscape phone */
-@media (max-height: 520px) and (min-width: 600px) {
-  .wlc-header   { padding: 7px 20px; }
-  .wlc-logo     { height: 28px; }
-  .wlc-year-grid { gap: 4px; }
-  .wlc-actions  { padding: 5px 20px; }
+@media (min-width: 600px) and (max-height: 680px) {
+  #welcome-screen { padding-top: 8px; padding-bottom: 8px; }
 }
+
+/* Narrow: one exam at a time */
+@media (max-width: 999px) {
+  .wlc-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #e4dccb; }
+  .wlc-tabs button { min-height: 50px; padding: 0 4px; border: 0; background: none; font-size: .9rem; font-weight: 600; }
+  .wlc-tabs button + button { border-left: 1px solid #d2c6ac; }
+  .wlc-tabs [aria-pressed=true] { background: var(--paper); box-shadow: inset 0 3px 0 var(--accent); }
+  .wlc-cols { display: block; padding: 0; }
+  .wlc-exam { display: none; padding: 18px var(--edge) 16px; }
+  .wlc-exam.is-open { display: flex; }
+  .wlc-exam + .wlc-exam { border-left: 0; }
+  .wlc-exam h2 { display: none; }   /* the pressed tab says it */
+  .wlc-format { min-height: 0; margin: 0 0 12px; }
+  .wlc-tiles  { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .wlc-acts   { padding-top: 12px; }
+}
+
+@media (max-width: 679px) {
+  .wlc-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Phone: the page is the card */
+@media (max-width: 599px) {
+  #welcome-screen { --edge: 16px; position: static; min-height: 100vh; min-height: 100dvh; padding: 0; background: var(--paper); }
+  .wlc-card       { margin: 0; border-radius: 0; box-shadow: none; }
+  .wlc-head       { gap: 12px; padding: 14px var(--edge); }
+  .wlc-logo       { width: 42px; height: 36px; font-size: 20px; }
+  .wlc-head h1    { font-size: 1.2rem; }
+  .wlc-head p     { font-size: .8125rem; line-height: 1.35; }
+  .wlc-unfinished { flex-wrap: wrap; gap: 6px 8px; padding: 10px var(--edge); }
+  .wlc-unfinished p { flex-basis: 100%; }
+  .wlc-resume     { flex: 1; }
+  .wlc-exam       { padding: 14px var(--edge); }
+  .wlc-tile       { min-height: 62px; }
+  .wlc-tile b     { font-size: 1.15rem; }
+  .wlc-tools      { grid-auto-flow: row; }
+  .wlc-tool,
+  .wlc-tool:first-child { min-height: 56px; padding: 8px var(--edge); }
+  .wlc-tool + .wlc-tool { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wlc-card * { transition: none !important; }
+}
+#weak-topics { scroll-margin-top: 14px; }   /* the start page scrolls the statistics to it */
 
 /* ── SELECT-THREE answer boxes ─────────────────────────────────────────── */
 .s3-wrap { flex-shrink: 0; }
@@ -2054,57 +2035,12 @@ body {
    Biological psychology edition — additions
    (groups instead of years, emoji logo, answer explanations)
 ══════════════════════════════════════════════════════════════ */
-.wlc-logo-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(26px, 4vh, 42px);
-  line-height: 1;
-  aspect-ratio: 1;
-}
 .exam-logo-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: clamp(16px, 1.8vw, 22px);
   line-height: 1;
-}
-
-/* Three group cards, each with a column of paper buttons */
-.wlc-groups {
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: none;
-  grid-auto-rows: max-content;
-  align-items: stretch;
-  align-content: start;
-  overflow-y: auto;     /* 3 groups × 5–6 papers may not fit the fixed welcome card */
-}
-.wlc-groups .wlc-year-card {
-  justify-content: flex-start;
-  aspect-ratio: auto;
-  padding: clamp(10px, 1.6vh, 18px) clamp(8px, 1vw, 14px);
-}
-.wlc-groups .wlc-year-num {
-  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
-  text-align: center;
-}
-.wlc-groups .wlc-var-btns {
-  flex-direction: column;
-  width: 100%;
-  gap: clamp(4px, .6vh, 7px);
-  margin-top: clamp(4px, .8vh, 10px);
-}
-.wlc-groups .wlc-var-btn {
-  width: 100%;
-  padding: clamp(6px, .9vh, 9px) 10px;
-  font-size: clamp(.74rem, 1vw, .86rem);
-}
-@media (max-width: 720px) {
-  .wlc-groups { grid-template-columns: 1fr; grid-template-rows: none; }
-}
-@media (max-width: 480px) {
-  .wlc-groups { grid-template-columns: 1fr; }
-  .wlc-groups .wlc-year-card { aspect-ratio: auto; }
 }
 
 /* Explanation with the book page, shown only after the exam */
