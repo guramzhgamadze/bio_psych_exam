@@ -2,19 +2,16 @@
 <html lang="ka">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <title>ბიოლოგიური ფსიქოლოგია — სავარჯიშო ტესტები</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian:wght@300;400;600;700&family=Noto+Sans+Georgian:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/styles.css?v=9">
 </head>
 <body>
 
-
-  <!-- ═══════════════════════════════════════════
-       WELCOME SCREEN
-  ════════════════════════════════════════════════ -->
+  <!-- The start page of the site -->
   <div id="welcome-screen">
     <main class="wlc-card">
       <header class="wlc-head">
@@ -28,106 +25,27 @@
     </main>
   </div>
 
-  <!-- ═══════════════════════════════════════════
-       SELECTION SCREEN
-  ════════════════════════════════════════════════ -->
-  <div id="selection-screen">
+  <!-- The cover of a paper, the statistics, a result: js/app.js, js/analytics.js -->
+  <div id="page" tabindex="-1" hidden></div>
+  <button class="to-top" id="to-top" onclick="toTop()">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+    <span>ზემოთ</span>
+  </button>
 
-    <!-- Desktop tab bar (hidden on mobile); group buttons are inserted by buildNav() -->
-    <nav class="year-bar" id="desktop-nav">
-      <button class="year-btn home-btn" onclick="goHome()" title="მთავარი გვერდი">🏠 მთავარი</button>
-      <button class="year-btn analytics-tab" data-year="analytics" onclick="showAnalytics()">📊 სტატისტიკა</button>
-    </nav>
+  <!-- The exam: js/app.js -->
+  <div id="exam-screen" hidden></div>
 
-    <!-- Variant sub-bars are inserted here by buildNav() -->
-
-    <!-- Mobile top bar (hidden on desktop) -->
-    <div class="mobile-topbar" id="mobile-topbar">
-      <div class="mobile-topbar-title">
-        <span class="mobile-active-year" id="mobile-active-label"></span>
-        <span class="mobile-active-variant" id="mobile-active-variant"></span>
-      </div>
-      <button class="hamburger-btn" id="hamburger-btn" onclick="openMobileMenu()" aria-label="მენიუ">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-
-    <!-- Mobile drawer overlay -->
-    <div class="drawer-overlay" id="drawer-overlay" onclick="closeMobileMenu()"></div>
-
-    <!-- Mobile slide-in drawer -->
-    <div class="mobile-drawer" id="mobile-drawer">
-      <div class="drawer-header">
-        <span class="drawer-title">ბიოლოგიური ფსიქოლოგია</span>
-        <button class="drawer-close" onclick="closeMobileMenu()">✕</button>
-      </div>
-      <div class="drawer-body">
-        <button class="drawer-home-btn" onclick="goHome()">🏠 მთავარი გვერდი</button>
-        <div class="drawer-section-label">გამოცდა</div>
-        <div class="drawer-years">
-          <!-- group buttons and their papers are inserted by buildNav() -->
-        </div>
-        <div class="drawer-divider"></div>
-        <button class="drawer-analytics-btn" onclick="drawerShowAnalytics()">📊 სტატისტიკა</button>
-      </div>
-    </div>
-
-    <!-- Exam panes + analytics -->
-    <main id="app">
-      <div id="analytics-pane"></div>
-    </main>
-  </div>
-
-  <!-- ═══════════════════════════════════════════
-       EXAM SCREEN
-  ════════════════════════════════════════════════ -->
-  <div id="exam-screen" style="display:none">
-    <div class="exam-topbar">
-      <div class="exam-topbar-left">
-        <span class="exam-logo exam-logo-icon" aria-hidden="true">🧠</span>
-        <div class="exam-topbar-org">
-          <span>ბიოლოგიური ფსიქოლოგია</span>
-          <span id="exam-topbar-date" class="exam-topbar-date"></span>
-        </div>
-      </div>
-      <div class="exam-topbar-right">
-        <span id="exam-title-bar" class="exam-title-bar">ბიოლოგიური ფსიქოლოგია</span>
-      </div>
-    </div>
-    <div class="exam-stage">
-      <div class="exam-card" id="exam-card"></div>
-    </div>
-    <div class="exam-bottombar">
-      <div class="exam-progress-info">
-        <span id="q-counter" class="q-counter">1 / 15</span>
-        <div class="exam-mini-progress">
-          <div class="exam-mini-fill" id="exam-mini-fill"></div>
-        </div>
-      </div>
-      <div class="exam-timer-wrap">
-        <span class="exam-timer-icon">⏱</span>
-        <span id="exam-timer" class="exam-timer">1:00:00</span>
-      </div>
-      <div class="exam-nav-arrows">
-        <button class="nav-arrow" id="btn-prev" onclick="navigate(-1)" title="წინა (↑)">&#8593;</button>
-        <button class="nav-arrow" id="btn-next" onclick="navigate(1)"  title="შემდეგი (↓)">&#8595;</button>
-      </div>
-      <button class="exam-submit-btn" id="exam-submit-btn" onclick="submitExam()">✓ დასრულება</button>
-      <button class="exam-exit-btn" onclick="exitExam()" title="გასვლა">✕</button>
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════
-       RESULTS SCREEN
-  ════════════════════════════════════════════════ -->
-  <div id="results-screen" style="display:none"></div>
+  <!-- The question before something is lost: js/ui.js -->
+  <dialog id="ask" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text"></dialog>
+  <input type="file" id="stats-file" accept=".json,application/json" onchange="importStats(this)" hidden>
 
   <script src="js/data.js?v=17"></script>
   <script src="js/topics.js?v=2"></script>
-  <script src="js/analytics.js?v=4"></script>
-  <script src="js/app.js?v=6"></script>
-  <script src="js/practice.js?v=2"></script>
-  <script src="js/welcome.js?v=4"></script>
+  <script src="js/ui.js?v=1"></script>
+  <script src="js/app.js?v=7"></script>
+  <script src="js/analytics.js?v=5"></script>
+  <script src="js/practice.js?v=3"></script>
+  <script src="js/welcome.js?v=5"></script>
 
 </body>
 </html>

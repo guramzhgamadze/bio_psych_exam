@@ -2,196 +2,832 @@
 <html lang="ka">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>წყაროები</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian:wght@700&family=Noto+Sans+Georgian:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+/* The look of css/styles.css with a dark version of its own */
 :root {
-  --bg: #e9ebef;
-  --panel: #ffffff;
-  --ink: #1c2430;
-  --muted: #5b6675;
-  --line: #d3d8e0;
-  --accent: #1f3a5f;
-  --accent-ink: #ffffff;
-  --mark: rgba(255, 214, 64, .48);
-  --mark-edge: #d99a00;
-  --danger: #a3241b;
-  --shadow: 0 1px 3px rgba(20, 30, 50, .18);
-  --zoom: 1;
+  --bg:       #eee9de;
+  --paper:    #fefcf7;
+  --strip:    #f8f4ea;
+  --field:    #ffffff;
+  --hover:    #f3f6fb;
+  --line:     #ddd2bb;
+  --text:     #1c1c1c;
+  --soft:     #57534b;
+  --accent:   #1b3c70;   /* text, icons and lines */
+  --navy:     #1b3c70;   /* grounds with white text */
+  --press:    #14306a;
+  --last:     #e9eff8;
+  --care:     #fbf0c6;
+  --care-ink: #5c4700;
+  --low:      #b3261e;
+  --red:      #c62828;
+  --serif:    'Noto Serif Georgian', Sylfaen, serif;
+  --sans:     'Noto Sans Georgian', Sylfaen, 'Segoe UI', system-ui, sans-serif;
+  --zoom:     1;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15181d;
-    --panel: #20252c;
-    --ink: #e7eaef;
-    --muted: #a3adba;
-    --line: #363d47;
-    --accent: #8db4e2;
-    --accent-ink: #10151c;
-    --danger: #ff9a90;
-    --shadow: 0 1px 4px rgba(0, 0, 0, .6);
+    --bg:       #15181d;
+    --paper:    #20252c;
+    --strip:    #1b2027;
+    --field:    #2a313b;
+    --hover:    #333c48;
+    --line:     #3a424e;
+    --text:     #e7eaef;
+    --soft:     #abb5c2;
+    --accent:   #a9c5ee;
+    --navy:     #1c3357;
+    --press:    #27466f;
+    --last:     #25303f;
+    --care:     #40371a;
+    --care-ink: #f1dc97;
+    --low:      #ff9a90;
+    --red:      #b3261e;
   }
-  .page img { filter: brightness(.93); }
+  .vw-pages img { filter: brightness(.93); }
 }
-* { box-sizing: border-box; }
-html { scroll-padding-top: 64px; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 16px/1.5 "Noto Sans Georgian", "Sylfaen", "Segoe UI", system-ui, sans-serif;
-}
-button, input { font: inherit; color: inherit; }
-button {
-  min-width: 40px;
-  min-height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  cursor: pointer;
-}
-button:hover { border-color: var(--accent); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-a { color: var(--accent); }
 
-#bar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.5 var(--sans);
+}
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+button, a { color: var(--accent); }
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 42px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 24px;
+}
+.small {
+  font-size: .875rem;
+  line-height: 1.45;
+  color: var(--soft);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--accent);
+  border-radius: 9px;
+  background: var(--field);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn:hover { background: var(--hover); }
+.btn-main {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.btn-main:hover { background: var(--press); }
+.btn-del {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.btn-del:hover { background: #a31f1f; }
+.link {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.link:hover { text-decoration-thickness: 2px; }
+
+/* ── The list of the sources and the code ── */
+.pg {
+  --edge: 36px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 28px;
+}
+.pg-card {
+  max-width: 1120px;
+  margin: 0 auto;
+  overflow: clip;
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: 0 4px 22px rgba(60, 45, 20, .12);
+}
+.pg-card.is-narrow { max-width: 620px; }
+.pg-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 74px;
+  padding: 12px var(--edge);
+  background: var(--navy);
+  color: #fff;
+}
+.pg-head h1 { font: 700 1.35rem/1.25 var(--serif); }
+.pg-head p {
+  font-size: .875rem;
+  line-height: 1.35;
+  color: #d5deec;
+}
+.pg-head a {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .38);
+  border-radius: 9px;
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 500;
+  text-decoration: none;
 }
-#bar[hidden] { display: none; }
-.back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-weight: 600; text-decoration: none; }
-.back:hover { text-decoration: underline; text-underline-offset: 3px; }
-#bar .back { justify-content: center; min-width: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-#bar .back:hover { border-color: var(--accent); text-decoration: none; }
-.card .back { margin: -10px 0 8px; }
-#ttl {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.jump { display: flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--muted); }
-#num {
-  width: 4.2em;
-  min-height: 40px;
-  padding: 0 6px;
-  text-align: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-}
-#doc { padding: 12px 0 40vh; overflow-x: auto; }
-.page {
-  position: relative;
-  width: calc(min(900px, 100vw - 24px) * var(--zoom));
-  margin: 0 auto 14px;
-  background: #fff;
-  box-shadow: var(--shadow);
-}
-.page img { display: block; width: 100%; height: 100%; }
-.page .tag {
-  position: absolute;
-  right: 8px;
-  bottom: 6px;
-  padding: 0 7px;
-  border-radius: 6px;
-  font-size: 12px;
-  color: #3c4654;
-  background: rgba(255, 255, 255, .82);
-}
-.page .state { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; color: #5b6675; }
-.hl {
-  position: absolute;
-  background: var(--mark);
-  border-left: 4px solid var(--mark-edge);
-  mix-blend-mode: multiply;
-  pointer-events: none;
-  animation: flash 1.6s ease-out 1;
-}
-@keyframes flash { 0% { background: rgba(255, 170, 0, .85); } 100% { background: var(--mark); } }
-@media (prefers-reduced-motion: reduce) { .hl { animation: none; } }
+.pg-head a:hover { background: rgba(255, 255, 255, .14); }
+.pg-head :focus-visible, .vw-side :focus-visible { outline-color: #fff; }
 
-.card {
-  width: min(560px, 100vw - 32px);
-  margin: 8vh auto;
-  padding: 24px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+.so-last {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 11px var(--edge);
+  background: var(--last);
+  border-bottom: 1px solid var(--line);
+  font-size: .95rem;
 }
-.card h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
-.card h2 { margin: 20px 0 6px; font-size: 16px; color: var(--muted); }
-.card p { margin: 8px 0; }
-.small { font-size: 14px; color: var(--muted); }
-.row { display: flex; gap: 8px; margin-top: 14px; }
-.row input {
-  flex: 1;
-  min-width: 0;
+.so-last p { flex: 1; }
+.so-last strong { font-weight: 600; }
+.so-note {
+  padding: 12px var(--edge);
+  background: var(--care);
+  color: var(--care-ink);
+  font-size: .9rem;
+}
+.so {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  padding: 26px 0;
+}
+.so section { padding: 0 var(--edge); }
+.so h2, .so-lock h2 {
+  font: 700 1.2rem/1.35 var(--serif);
+  color: var(--accent);
+  text-wrap: balance;
+}
+.so-book {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-content: start;
+  gap: 4px 20px;
+}
+.so-book form, .so-book > p { grid-column: 1 / 3; }
+.so-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 172px;
+  padding: 14px 8px 16px 17px;
+  border-radius: 3px 8px 8px 3px;
+  background: linear-gradient(90deg, #122b54 0 7px, #1b3c70 7px);
+  box-shadow: 0 6px 16px rgba(20, 35, 70, .3);
+  color: #fff;
+}
+.so-cover span { font-size: .75rem; }
+.so-cover b { font: 700 .875rem/1.3 var(--serif); }
+.so-book form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+}
+.so-book label {
+  font-size: .9rem;
+  font-weight: 500;
+}
+input {
+  min-height: 44px;
+  border: 1.5px solid #8fa1bf;
+  border-radius: 9px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 1rem;
+}
+.num {
+  width: 4.6em;
+  padding: 0 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.so-slides { border-left: 1px solid var(--line); }
+.so-slides div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.so-slides a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--field);
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.so-slides a:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+}
+.so-slides small {
+  display: block;
+  font-size: .8125rem;
+  font-weight: 400;
+  color: var(--soft);
+}
+.so-slides i {
+  flex: none;
+  width: 36px;
+  height: 27px;
+  border: 1.5px solid var(--accent);
+  border-radius: 4px;
+  background: linear-gradient(var(--accent), var(--accent)) 5px 5px / 16px 3px no-repeat, linear-gradient(#9db1d2, #9db1d2) 5px 12px / 22px 2px no-repeat, linear-gradient(#9db1d2, #9db1d2) 5px 17px / 18px 2px no-repeat;
+}
+.so-end {
+  padding: 8px calc(var(--edge) - 12px);
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+.so-end button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 8px;
-  background: var(--bg);
+  background: none;
+  color: var(--low);
+  font-size: .875rem;
+  font-weight: 500;
+}
+.so-end button:hover { background: var(--strip); }
+
+.so-lock { padding: 26px var(--edge) 22px; }
+.so-lock h2 {
+  margin-bottom: 8px;
+  font-size: 1.4rem;
+}
+.so-code {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+.so-code input {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 12px;
   letter-spacing: .06em;
+  text-align: center;
   text-transform: uppercase;
 }
-.primary { padding: 0 18px; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.err { min-height: 1.5em; color: var(--danger); }
-.ask { margin: 0; }
-.link {
-  min-width: 0;
-  min-height: 32px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.so-code .btn {
+  min-height: 50px;
+  padding: 0 24px;
 }
-.link:hover { text-decoration-thickness: 2px; }
+.err {
+  min-height: 1.5em;
+  margin: 6px 0;
+  color: var(--low);
+}
 .askbox {
-  margin-top: 6px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--bg);
+  background: var(--strip);
+  font-size: .9rem;
 }
-.askbox p { margin: 4px 0; }
-.askbox a { font-weight: 600; overflow-wrap: anywhere; }
-.askbox .copy { min-height: 36px; margin: 6px 0 4px; padding: 0 12px; font-size: 14px; }
-ul.lib { list-style: none; margin: 0; padding: 0; }
-ul.lib a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); text-decoration: none; }
-ul.lib span { color: var(--muted); white-space: nowrap; }
-@media (max-width: 560px) {
-  #bar { gap: 4px; padding: 6px 8px; }
-  .wide { display: none; }
-  #num { width: 3.4em; }
+.askbox a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.askbox .btn { margin-top: 10px; }
+
+/* ── The reader ── */
+.vw {
+  display: grid;
+  grid-template: "side bar" auto "side seek" auto "side pages" minmax(0, 1fr) / 290px minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+.vw-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 14px 0;
+  background: var(--navy);
+}
+.vw-home {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #fff;
+  font: 600 .95rem var(--serif);
+  text-decoration: none;
+}
+.vw-home:hover { background: rgba(255, 255, 255, .12); }
+.vw-home .logo {
+  width: 42px;
+  height: 34px;
+  font-size: 19px;
+}
+.vw-list {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 14px;
+  overflow-y: auto;
+}
+.vw-list p {
+  padding: 12px 12px 4px;
+  font-size: .8125rem;
+  color: var(--soft);
+}
+.vw-list a, .vw-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: .9rem;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+}
+.vw-list a:hover, .vw-list button:hover { background: var(--hover); }
+.vw-list a span {
+  margin-left: auto;
+  font-size: .8125rem;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.vw-list button {
+  display: block;
+  padding: 7px 12px 8px;
+}
+.vw-list button b {
+  display: block;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.vw-list button span {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.vw-list em {
+  border-radius: 3px;
+  background: #ffe28a;
+  color: #2c2300;
+  font-style: normal;
+}
+.vw-list [aria-current=true] { background: var(--last); }
+.vw-list a[aria-current=true] { font-weight: 600; }
+.vw-side .vw-list p, .vw-side .vw-list a span { color: #c3d0e6; }
+.vw-side .vw-list a {
+  min-height: 38px;
+  color: #fff;
+}
+.vw-side .vw-list button, .vw-side .vw-list button span { color: #fff; }
+.vw-side .vw-list a:hover, .vw-side .vw-list button:hover { background: rgba(255, 255, 255, .12); }
+.vw-side .vw-list [aria-current=true] {
+  background: var(--paper);
+  color: var(--accent);
+}
+.vw-side .vw-list [aria-current=true] span { color: var(--soft); }
+.vw-side .vw-list button[aria-current=true] span { color: var(--text); }
+
+.vw-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 6px 20px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.vw-bar h1 {
+  flex: 1;
+  min-width: 0;
+  font: 700 1.1rem/1.3 var(--serif);
+  color: var(--accent);
+}
+.vw-bar button, .vw-bar a, .vw-seek button, .vw-foot button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--field);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.vw-bar button:hover,
+.vw-bar a:hover,
+.vw-seek button:hover,
+.vw-foot button:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+}
+.vw-bar .vw-back { padding: 0 14px 0 8px; }
+.vw-bar .vw-find { padding: 0 14px 0 11px; }
+.vw-find[aria-expanded=true] {
+  background: var(--last);
+  border-color: var(--accent);
+}
+.vw-turn, .vw-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vw-turn label, .vw-foot label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: .95rem;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.vw-zoom {
+  padding: 0 10px;
+  border-inline: 1px solid var(--line);
+}
+.vw-bar .vw-more, .vw-seek .vw-more, .vw-foot { display: none; }
+
+.vw-seek {
+  grid-area: seek;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: var(--care);
+  border-bottom: 1px solid var(--line);
+}
+.vw-seek input {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+  padding: 0 12px;
+}
+.vw-seek output {
+  min-width: 5.5em;
+  margin-right: auto;
+  padding: 0 6px;
+  color: var(--care-ink);
+  font-size: .9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vw-pages {
+  grid-area: pages;
+  position: relative;
+  padding: 14px 20px 40vh;
+  overflow: auto;
+}
+.vw-pages:focus-visible { outline-offset: -3px; }
+.vw-pages.is-quiet { outline: none; }   /* focused by the page itself, not by the Tab key */
+.vw-pages section {
+  position: relative;
+  width: calc(min(900px, 100%) * var(--zoom));
+  margin: 0 auto 14px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(60, 45, 20, .25);
+}
+.vw-pages img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vw-pages .tag {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 1px 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .9);
+  color: #3c4654;
+  font-size: .8125rem;
+}
+.vw-pages .state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  color: #56606d;
+  text-align: center;
+}
+.vw-pages mark {
+  position: absolute;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.hl {
+  border-radius: 3px;
+  background: rgba(255, 210, 50, .5);
+  box-shadow: 0 0 0 2px #d99a00;
+  animation: flash 1.6s ease-out 1;
+}
+@keyframes flash { 0% { background: rgba(255, 170, 0, .85); } }
+.hit {
+  border-radius: 2px;
+  background: rgba(255, 226, 90, .75);
+}
+.hit.is-now {
+  background: rgba(255, 160, 40, .75);
+  box-shadow: 0 0 0 2px #c46a00;
+}
+
+.vw-foot {
+  grid-area: foot;
+  grid-template-columns: 64px 1fr 64px;
+  gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  background: var(--strip);
+  border-top: 1px solid var(--line);
+}
+.vw-foot button {
+  min-height: 48px;
+  border: 1.5px solid var(--accent);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 82dvh;
+  margin: auto auto 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--paper);
+  color: var(--text);
+}
+.sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.1rem;
+}
+.sheet header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+#sure {
+  width: min(470px, calc(100vw - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 12px 40px rgba(13, 34, 72, .35);
+  color: var(--text);
+}
+#sure h2 {
+  font: 700 1.25rem/1.35 var(--serif);
+  color: var(--accent);
+  text-wrap: balance;
+}
+#sure p {
+  margin-top: 8px;
+  font-size: .9688rem;
+}
+#sure div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+dialog::backdrop { background: rgba(13, 34, 72, .5); }
+
+@media (max-width: 1119px) {
+  .pg {
+    --edge: 28px;
+    padding: 20px 14px;
+  }
+  .vw-bar .vw-find { padding: 0; }
+  .vw-find span { display: none; }
+}
+@media (min-width: 1000px) and (max-height: 760px) {
+  .pg {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+  .pg-head {
+    min-height: 62px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .so { padding: 18px 0 14px; }
+  .so-last { padding-block: 7px; }
+  .so-slides a { min-height: 50px; }
+  .so-end { padding-block: 3px; }
+}
+@media (min-width: 1600px) {
+  .pg-card { max-width: 1400px; }
+  .so-slides div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vw-pages section { width: calc(min(1060px, 100%) * var(--zoom)); }
+}
+@media (min-width: 1600px) and (min-height: 850px) {
+  .pg-card { zoom: 1.1; }
+}
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .pg-card { zoom: 1.4; }
+}
+
+/* Tablet and phone: the list opens from below, the page buttons stand at the thumb */
+@media (max-width: 999px) {
+  .so {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .so-slides {
+    padding-top: 20px !important;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .vw { grid-template: "bar" auto "seek" auto "pages" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+  .vw-side, .vw-bar .vw-turn, .vw-zoom { display: none; }
+  .vw-bar {
+    gap: 8px;
+    min-height: 52px;
+    padding: 4px 10px;
+    background: var(--navy);
+    border: 0;
+  }
+  .vw-bar h1 {
+    font-size: 1rem;
+    color: #fff;
+  }
+  .vw-bar button, .vw-bar a {
+    border-color: rgba(255, 255, 255, .38);
+    background: none;
+    color: #fff;
+  }
+  .vw-bar button:hover,
+  .vw-bar a:hover,
+  .vw-find[aria-expanded=true] {
+    background: rgba(255, 255, 255, .16);
+    border-color: #fff;
+  }
+  .vw-bar :focus-visible { outline-color: #fff; }
+  .vw-bar .vw-more, .vw-seek .vw-more { display: flex; }
+  .vw-seek {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .vw-foot { display: grid; }
+  .vw-pages { padding: 10px 10px 30vh; }
+}
+@media (max-width: 699px) {
+  .pg {
+    --edge: 16px;
+    padding: 0;
+    background: var(--paper);
+  }
+  .pg-card {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .pg-head {
+    gap: 10px;
+    min-height: 60px;
+    padding-block: 8px;
+  }
+  .pg-head .logo {
+    width: 42px;
+    height: 36px;
+    font-size: 20px;
+  }
+  .pg-head h1 { font-size: 1.05rem; }
+  .pg-head p { font-size: .8125rem; }
+  .pg-head a {
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 10px;
+  }
+  .pg-head a span, .vw-back span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .vw-bar .vw-back { padding: 0; }
+  .so-last {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .so-last p { flex-basis: 100%; }
+  .so-last .btn, #sure .btn { flex: 1; }
+  .so { padding-top: 18px; }
+  .so-book {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 4px 16px;
+  }
+  .so-cover {
+    height: 148px;
+    padding: 12px 6px 14px 15px;
+  }
+  .so-cover b { font-size: .78rem; }
+  .so-book .num { flex: 1; }
+  .so-book .btn { flex: 2; }
+  .so-slides div { grid-template-columns: minmax(0, 1fr); }
+  .so-end { text-align: left; }
+  .vw-seek output {
+    min-width: 0;
+    padding: 0;
+    font-size: .8125rem;
+  }
+  .vw-seek button { min-width: 40px; }
+  .vw-seek input { padding: 0 8px; }
+}
+@media (max-width: 379px) {
+  .so-code { flex-direction: column; }
+  .so-code input { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
 }
 </style>
 </head>
 <body>
-<header id="bar" hidden>
-  <a class="back" href="../" aria-label="უკან" title="უკან">←<span class="wide">უკან</span></a>
-  <button id="home" type="button" aria-label="ყველა წყარო" title="ყველა წყარო">☰</button>
-  <div id="ttl"></div>
-  <button id="prev" type="button" aria-label="წინა გვერდი" title="წინა გვერდი">‹</button>
-  <label class="jump"><span id="unit" class="wide"></span><input id="num" inputmode="numeric" aria-label="გვერდის ნომერი"><span id="of"></span></label>
-  <button id="next" type="button" aria-label="შემდეგი გვერდი" title="შემდეგი გვერდი">›</button>
-  <button id="less" class="wide" type="button" aria-label="შემცირება" title="შემცირება">−</button>
-  <button id="more" class="wide" type="button" aria-label="გადიდება" title="გადიდება">+</button>
-</header>
-<main id="main"></main>
+<div id="main"></div>
+<dialog id="sure" role="alertdialog" aria-labelledby="sure-title"></dialog>
 
 <script>
 (() => {
@@ -201,10 +837,27 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const ownTab = history.length === 1 && !!document.referrer;      // opened from an explanation of the site
   let manifest = null;
   let key = null;
-  let cur = null;          // { src, page }
+  let cur = null;          // { src, page }: what the reader shows
   const loaded = new Map();
+
+  const ICONS = {
+    left:  '<path d="M15 5l-7 7 7 7"/>',
+    right: '<path d="M9 5l7 7-7 7"/>',
+    up:    '<path d="M6 15l6-6 6 6"/>',
+    down:  '<path d="M6 9l6 6 6-6"/>',
+    home:  '<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    list:  '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    plus:  '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    find:  '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  };
+  const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
   /* ── small store: the opened key stays on this device ── */
   const idb = () => new Promise((ok, no) => {
@@ -225,6 +878,8 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
   const load = async k => { try { return await kv('readonly', s => s.get(k)); } catch { return undefined; } };
   const save = async (k, v) => { try { await kv('readwrite', s => s.put(v, k)); } catch { /* private window: ask again next time */ } };
   const drop = async k => { try { await kv('readwrite', s => s.delete(k)); } catch { /* nothing stored */ } };
+  const recall = name => { try { return localStorage.getItem(name) || ''; } catch { return ''; } };
+  const keep = (name, value) => { try { localStorage.setItem(name, value); } catch { /* no storage */ } };
 
   /* ── key ── */
   const clean = code => {
@@ -252,8 +907,16 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     await save('key:' + manifest.salt, k);
     return true;
   }
+  async function file(name) {                      // p/<name>.bin, opened
+    const r = await fetch(`p/${name}.bin`);
+    if (!r.ok) throw new Error(r.status);
+    return open(key, await r.arrayBuffer(), name);
+  }
 
   /* ── address: #<source>-<page>~x.y.w.h~<page>:x.y.w.h (thousandths of the page) ── */
+  const sources = () => manifest.courses.flatMap(c => c.sources);
+  const nameOf = s => s.short.replace(' (ახალი ვერსია)', '').replace('პრეზენტაცია 2022', '„ფიზიოლოგია“, 2022');
+  const within = (n, src) => Math.min(src.n, Math.max(1, n || 1));
   function parse(hash) {
     const m = /^#([a-z0-9]+)-(\d+)((?:~(?:\d+:)?\d+\.\d+\.\d+\.\d+)*)$/.exec(hash);
     if (!m) return null;
@@ -267,10 +930,8 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     });
     return { src, page, rects };
   }
-  const sources = () => manifest.courses.flatMap(c => c.sources);
 
   /* ── pages ── */
-  const dim = (src, n) => src.odd[n] || src.dim;
   async function show(box, src, n) {
     const id = src.id + '/' + n;
     if (loaded.has(id)) return;
@@ -278,13 +939,10 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     const state = box.querySelector('.state');
     state.textContent = 'იტვირთება…';
     try {
-      const r = await fetch('p/' + id + '.bin');
-      if (!r.ok) throw new Error(r.status);
-      const plain = await open(key, await r.arrayBuffer(), id);
-      const url = URL.createObjectURL(new Blob([plain], { type: 'image/webp' }));
+      const url = URL.createObjectURL(new Blob([await file(id)], { type: 'image/webp' }));
       loaded.set(id, url);
       const img = new Image();
-      img.alt = src.short + ', ' + src.unit + ' ' + n;
+      img.alt = nameOf(src) + ', ' + src.unit + ' ' + n;
       img.src = url;
       await img.decode();
       if (!box.isConnected) return;
@@ -294,6 +952,7 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
       loaded.delete(id);
       state.textContent = 'გვერდი ვერ ჩაიტვირთა.';
       const again = document.createElement('button');
+      again.className = 'btn';
       again.textContent = 'თავიდან';
       again.onclick = () => show(box, src, n);
       state.append(again);
@@ -302,34 +961,34 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
   function freeFar(n) {
     for (const [id, url] of loaded) {
       const p = +id.split('/')[1];
-      if (url && Math.abs(p - n) > 14) {
-        const box = $('p' + p);
-        const img = box && box.querySelector('img');
-        if (img) {
-          img.remove();
-          const st = document.createElement('div');
-          st.className = 'state';
-          box.prepend(st);
-        }
-        URL.revokeObjectURL(url);
-        loaded.delete(id);
+      if (!url || Math.abs(p - n) <= 14) continue;
+      const img = $('p' + p) && $('p' + p).querySelector('img');
+      if (img) {
+        const st = document.createElement('div');
+        st.className = 'state';
+        img.replaceWith(st);
       }
+      URL.revokeObjectURL(url);
+      loaded.delete(id);
     }
   }
+
+  // Marked places of a page; thousandths of its width and height
+  function mark(cls, page, { x, y, w, h }) {
+    const m = document.createElement('mark');
+    m.className = cls;
+    m.style.cssText = `left:${x / 10}%;top:${y / 10}%;width:${w / 10}%;height:${h / 10}%`;
+    $('p' + page).append(m);
+    return m;
+  }
+
   let near = null;
   let where = null;
   function view(t) {
     if (!cur || cur.src !== t.src) build(t.src);
-    document.querySelectorAll('.hl').forEach(h => h.remove());
-    for (const r of t.rects) {
-      const box = $('p' + r.page);
-      if (!box) continue;
-      const h = document.createElement('div');
-      h.className = 'hl';
-      h.style.cssText = `left:${r.x / 10}%;top:${r.y / 10}%;width:${r.w / 10}%;height:${r.h / 10}%`;
-      box.append(h);
-    }
-    const first = t.rects[0] ? t.rects[0].page : t.page;
+    document.querySelectorAll('.hl').forEach(m => m.remove());
+    t.rects.filter(r => r.page >= 1 && r.page <= t.src.n).forEach(r => mark('hl', r.page, r));
+    const first = t.rects[0] ? within(t.rects[0].page, t.src) : t.page;
     goTo(first, t.rects[0]);
     title(first);
   }
@@ -339,102 +998,273 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     for (const url of loaded.values()) if (url) URL.revokeObjectURL(url);
     loaded.clear();
     cur = { src, page: 1 };
-    const doc = document.createElement('div');
-    doc.id = 'doc';
-    for (let n = 1; n <= src.n; n++) {
-      const [w, h] = dim(src, n);
-      const box = document.createElement('section');
-      box.className = 'page';
-      box.id = 'p' + n;
-      box.dataset.n = n;
-      box.style.aspectRatio = w + ' / ' + h;
-      box.innerHTML = '<div class="state"></div><div class="tag"></div>';
-      box.querySelector('.tag').textContent = src.unit + ' ' + n;
-      doc.append(box);
-    }
-    main.replaceChildren(doc);
-    $('bar').hidden = false;
-    $('ttl').textContent = src.title;
-    $('ttl').title = src.title;
-    $('unit').textContent = src.unit;
-    $('of').textContent = '/ ' + src.n;
+    const turn = `<button type="button" data-turn="-1" aria-label="წინა გვერდი">${icon('left')}</button>
+        <label><input class="num" inputmode="numeric" aria-label="გვერდის ნომერი"><span>/ ${src.n}</span></label>
+        <button type="button" data-turn="1" aria-label="შემდეგი გვერდი">${icon('right')}</button>`;
+    main.innerHTML = `<div class="vw">
+      <nav class="vw-side" aria-label="წყაროები">
+        <a class="vw-home" href="../"><span class="logo" aria-hidden="true">🧠</span>მთავარი გვერდი</a>
+        <div class="vw-list" id="side"></div>
+      </nav>
+      <header class="vw-bar">
+        <a class="vw-back" href="#" aria-label="უკან">${icon('left')}<span>უკან</span></a>
+        <h1>${esc(nameOf(src))}</h1>
+        <div class="vw-turn">${turn}</div>
+        <div class="vw-zoom">
+          <button type="button" data-zoom="-.15" aria-label="შემცირება">${icon('minus')}</button>
+          <button type="button" data-zoom=".15" aria-label="გადიდება">${icon('plus')}</button>
+        </div>
+        <button type="button" class="vw-find" id="find" aria-label="ძებნა" aria-expanded="false" aria-controls="seek">${icon('find')}<span>ძებნა</span></button>
+        <button type="button" class="vw-more" id="all" data-sheet="წყაროები" aria-label="ყველა წყარო">${icon('list')}</button>
+      </header>
+      <form class="vw-seek" id="seek" role="search" hidden>
+        <input id="what" aria-label="საძიებო სიტყვა" placeholder="სიტყვა ან ფრაზა" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <output id="count"></output>
+        <button type="button" data-step="-1" aria-label="წინა ნაპოვნი ადგილი">${icon('up')}</button>
+        <button type="button" data-step="1" aria-label="შემდეგი ნაპოვნი ადგილი">${icon('down')}</button>
+        <button type="button" class="vw-more" data-sheet="ნაპოვნი ადგილები" aria-label="ნაპოვნი ადგილების სია">${icon('list')}</button>
+        <button type="button" id="seek-x" aria-label="ძიების დახურვა">${icon('close')}</button>
+      </form>
+      <main class="vw-pages" id="pages" tabindex="0" aria-label="${esc(src.title)}">${Array.from({ length: src.n }, (_, i) =>
+        `<section id="p${i + 1}" data-n="${i + 1}" style="aspect-ratio:${(src.odd[i + 1] || src.dim).join(' / ')}"><div class="state"></div><div class="tag">${src.unit} ${i + 1}</div></section>`).join('')}</main>
+      <footer class="vw-foot">${turn}</footer>
+      <dialog class="sheet" id="sheet" aria-labelledby="sheet-name"><header><strong id="sheet-name"></strong><button type="button" data-close aria-label="დახურვა">${icon('close')}</button></header><div class="vw-list" id="sheet-list"></div></dialog>
+    </div>`;
+    closeSeek();
+    const pages = $('pages');
     near = new IntersectionObserver(es => {
       for (const e of es) if (e.isIntersecting) show(e.target, src, +e.target.dataset.n);
-    }, { rootMargin: '120% 0px' });
+    }, { root: pages, rootMargin: '120% 0px' });
     where = new IntersectionObserver(es => {
       for (const e of es) if (e.isIntersecting) title(+e.target.dataset.n);
-    }, { rootMargin: '-30% 0px -60% 0px' });
-    doc.querySelectorAll('.page').forEach(b => { near.observe(b); where.observe(b); });
+    }, { root: pages, rootMargin: '-30% 0px -60% 0px' });
+    pages.querySelectorAll('section').forEach(b => { near.observe(b); where.observe(b); });
+    pages.classList.add('is-quiet');               // the keys that scroll work at once
+    pages.focus({ preventScroll: true });
+    pages.addEventListener('blur', () => pages.classList.remove('is-quiet'), { once: true });
   }
   function goTo(n, rect) {
-    const box = $('p' + n);
-    const top = box.getBoundingClientRect().top + scrollY;
-    const shift = rect ? box.clientHeight * rect.y / 1000 - innerHeight * .28 : -$('bar').offsetHeight - 8;
-    scrollTo({ top: Math.max(0, top + shift) });
+    const pages = $('pages'), box = $('p' + n);
+    pages.scrollTop = rect ? box.offsetTop + box.offsetHeight * rect.y / 1000 - pages.clientHeight * .28 : box.offsetTop - 10;
   }
   function title(n) {
     cur.page = n;
-    if (document.activeElement !== $('num')) $('num').value = n;
-    document.title = cur.src.short + ', ' + cur.src.unit + ' ' + n;
+    document.querySelectorAll('.vw .num').forEach(i => { if (i !== document.activeElement) i.value = n; });
+    document.title = nameOf(cur.src) + ', ' + cur.src.unit + ' ' + n;
+    keep('wyaro_last', `#${cur.src.id}-${n}`);
     freeFar(n);
+  }
+  function turnTo(n) {
+    goTo(within(n, cur.src));
+    title(within(n, cur.src));
+  }
+
+  /* ── search in the open source ── */
+  // The pages are pictures; their words with the places come from p/<source>/text.bin (made by wyaro_text.py): for every
+  // page [text, numbers], text = lines of words, numbers = y, height, the left edge of every word, the right edge.
+  const MOST = 500;                                // places found at once
+  const HYPHENS = new RegExp(`[${String.fromCharCode(0xAD, 0x2010, 0x2011)}-]`, 'g');
+  const plain = s => s.normalize('NFKC').toLowerCase().replace(HYPHENS, '').replace(/[^\p{L}\p{N}+]+/gu, ' ').trim();
+  const texts = new Map();
+  let seek = null;                                 // { from: page where it began, pages, hits, now }
+
+  function readWords([text, numbers]) {
+    const words = [];
+    let k = 0, letters = '', broken = false;
+    const at = [];                                 // at[i]: which word the letter i of `letters` belongs to
+    text.split('\n').forEach((line, row) => {
+      if (!line) return;
+      const y = numbers[k++], h = numbers[k++], list = line.split(' ');
+      list.forEach((raw, i) => {
+        const x = numbers[k + i], right = i + 1 < list.length ? numbers[k + i + 1] - 4 : numbers[k + list.length];
+        const add = (broken ? '' : ' ') + plain(raw);
+        for (const _ of add.split('')) at.push(words.length);
+        letters += add;
+        broken = i + 1 === list.length && raw.length > 1 && /-$/.test(raw);      // the rest of the word stands on the next line
+        words.push({ row, x, y, w: Math.max(4, right - x), h, raw, broken });
+      });
+      k += list.length + 1;
+    });
+    return { letters, at, words };
+  }
+  async function wordsOf(src) {
+    if (!('DecompressionStream' in window)) throw new Error('old browser');
+    if (!texts.has(src.id)) {
+      const packed = new Blob([await file(src.id + '/text')]).stream().pipeThrough(new DecompressionStream('deflate'));
+      texts.set(src.id, (await new Response(packed).json()).map(readWords));
+    }
+    return texts.get(src.id);
+  }
+
+  // A word is found by its beginning, so every ending of it is found too; only if there is none, inside words
+  function findAll(pages, what) {
+    const hits = [];
+    const scan = start => pages.forEach((p, i) => {
+      for (let a = p.letters.indexOf(start + what); a >= 0 && hits.length < MOST; a = p.letters.indexOf(start + what, a + 1)) {
+        hits.push({ page: i + 1, from: p.at[a + start.length], to: p.at[a + start.length + what.length - 1] });
+      }
+    });
+    scan(' ');
+    if (!hits.length) scan('');
+    return hits;
+  }
+  function placesOf(hit) {                         // one box for every line the found words stand on
+    const out = [];
+    seek.pages[hit.page - 1].words.slice(hit.from, hit.to + 1).forEach(w => {
+      const last = out[out.length - 1];
+      if (last && last.row === w.row) last.w = w.x + w.w - last.x;
+      else out.push({ ...w });
+    });
+    return out;
+  }
+  function phrase(hit, from, to) {
+    return seek.pages[hit.page - 1].words.slice(Math.max(0, from), Math.max(0, to))
+      .map(w => w.broken ? w.raw.slice(0, -1) : w.raw + ' ').join('');
+  }
+
+  async function openSeek() {
+    $('seek').hidden = false;
+    $('find').setAttribute('aria-expanded', 'true');
+    $('what').focus();
+    $('what').select();
+    if (seek) return;
+    const mine = seek = { from: cur.page, pages: null, hits: [], now: -1 };
+    $('count').textContent = 'იტვირთება…';
+    try {
+      const pages = await wordsOf(cur.src);
+      if (seek !== mine) return;                   // closed or another source opened meanwhile
+      seek.pages = pages;
+      look();
+    } catch (e) {
+      if (seek !== mine) return;
+      seek = null;                                 // the next press tries again
+      $('count').textContent = e.message === 'old browser' ? 'ძიებას ახალი ბრაუზერი სჭირდება' : 'ვერ ჩაიტვირთა';
+    }
+  }
+  function closeSeek() {
+    seek = null;
+    document.querySelectorAll('.hit').forEach(m => m.remove());
+    $('seek').hidden = true;
+    $('what').value = $('count').textContent = '';
+    $('find').setAttribute('aria-expanded', 'false');
+    const [book, ...slides] = sources();
+    const item = s => `<a href="#${s.id}-1"${s === cur.src ? ' aria-current="true"' : ''}>${esc(nameOf(s))}<span>${s.n} ${s.unit}</span></a>`;
+    $('side').innerHTML = $('sheet-list').innerHTML = `<p>წიგნი</p>${item(book)}<p>პრეზენტაციები</p>${slides.map(item).join('')}`;
+  }
+  function look() {
+    if (!seek || !seek.pages) return;
+    const what = plain($('what').value);
+    seek.hits = what.length > 1 ? findAll(seek.pages, what) : [];
+    seek.now = -1;
+    document.querySelectorAll('.hit').forEach(m => m.remove());
+    seek.hits.forEach(hit => { hit.marks = placesOf(hit).map(p => mark('hit', hit.page, p)); });
+    const line = (hit, i) => `<button type="button" data-hit="${i}"><b>${cur.src.unit} ${hit.page}</b><span>${esc(phrase(hit, hit.from - 4, hit.from))}<em>${esc(phrase(hit, hit.from, hit.to + 1).trim())}</em> ${esc(phrase(hit, hit.to + 1, hit.to + 7))}</span></button>`;
+    $('side').innerHTML = $('sheet-list').innerHTML = seek.hits.length ? seek.hits.map(line).join('')
+      : `<p>${what.length > 1 ? 'ამ ფაილში ვერ მოიძებნა. სცადეთ სიტყვის დასაწყისი, დაბოლოების გარეშე.' : 'ჩაწერეთ სიტყვა ან მისი დასაწყისი, მაგალითად „თალამუს“.'}</p>`;
+    $('side').scrollTop = 0;
+    $('count').textContent = what.length > 1 ? 'ვერ მოიძებნა' : '';
+    if (seek.hits.length) showHit(Math.max(0, seek.hits.findIndex(hit => hit.page >= seek.from)));
+  }
+  function showHit(i) {
+    const { hits } = seek;
+    if (!hits.length) return;
+    seek.now = (i + hits.length) % hits.length;
+    const hit = hits[seek.now];
+    document.querySelectorAll('.hit.is-now').forEach(m => m.classList.remove('is-now'));
+    hit.marks.forEach(m => m.classList.add('is-now'));
+    document.querySelectorAll('.vw-list [data-hit]').forEach(b => {
+      const on = +b.dataset.hit === seek.now;
+      b.toggleAttribute('aria-current', on);
+      if (on) b.setAttribute('aria-current', 'true');
+      if (on && b.closest('#side')) b.scrollIntoView({ block: 'nearest' });
+    });
+    $('count').textContent = `${seek.now + 1} / ${hits.length}${hits.length === MOST ? '+' : ''}`;
+    goTo(hit.page, placesOf(hit)[0]);
+    title(hit.page);
   }
 
   /* ── screens ── */
-  function card(html) {
+  function card(body, narrow = false) {
     cur = null;
-    $('bar').hidden = true;
-    const d = document.createElement('div');
-    d.className = 'card';
-    d.innerHTML = '<a class="back" href="../">← უკან</a>' + html;
-    main.replaceChildren(d);
-    return d;
+    main.innerHTML = `<div class="pg"><div class="pg-card${narrow ? ' is-narrow' : ''}">
+      <header class="pg-head">
+        <div class="logo" aria-hidden="true">🧠</div>
+        <div><h1>წყაროები</h1><p>იოსელიანის წიგნი და ლექტორის პრეზენტაციები</p></div>
+        <a class="back" href="../">${ownTab ? `${icon('left')}<span>უკან</span>` : `${icon('home')}<span>მთავარი</span>`}</a>
+      </header>
+      ${body}
+    </div></div>`;
+    window.scrollTo(0, 0);
+    return main;
   }
   function library(note) {
     document.title = 'წყაროები';
-    const d = card('<h1>წყაროები</h1><p class="small" id="note"></p>');
-    d.querySelector('#note').textContent = note || 'აირჩიე ფაილი. ტესტებისა და კონსპექტების ბმულები პირდაპირ საჭირო გვერდს ხსნის.';
-    for (const c of manifest.courses) {
-      const h = document.createElement('h2');
-      h.textContent = c.title;
-      const ul = document.createElement('ul');
-      ul.className = 'lib';
-      for (const s of c.sources) {
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.href = '#' + s.id + '-1';
-        a.append(s.title);
-        const n = document.createElement('span');
-        n.textContent = s.n + ' ' + s.unit;
-        a.append(n);
-        li.append(a);
-        ul.append(li);
-      }
-      d.append(h, ul);
-    }
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.style.cssText = 'margin-top:18px;padding:0 14px';
-    b.textContent = 'კოდის წაშლა ამ მოწყობილობიდან';
-    b.onclick = async () => { await drop('key:' + manifest.salt); key = null; lock(); };
-    d.append(b);
+    const [book, ...slides] = sources();
+    const last = parse(recall('wyaro_last'));
+    const d = card(`${note ? `<p class="so-note" role="status">${note}</p>` : ''}
+      ${last ? `<div class="so-last"><p>ბოლოს ნახეთ: <strong>${esc(nameOf(last.src))}, ${last.src.unit} ${last.page}</strong></p><a class="btn btn-main" href="#${last.src.id}-${last.page}">გაგრძელება</a></div>` : ''}
+      <main class="so">
+        <section class="so-book">
+          <div class="so-cover" aria-hidden="true"><span>თ. იოსელიანი</span><b>ადამიანის ფიზიოლოგია</b></div>
+          <div>
+            <h2>თ. იოსელიანი, „ადამიანის ფიზიოლოგია“</h2>
+            <p class="small">ახალი ვერსია, ${book.n} გვერდი</p>
+          </div>
+          <form>
+            <label for="to">გვერდი</label>
+            <input class="num" id="to" inputmode="numeric" value="1">
+            <button class="btn btn-main">გახსნა</button>
+          </form>
+          <p class="small">ახსნებსა და კონსპექტებში ამ ვერსიის გვერდი ფრჩხილებში წერია: გვ. 121 (ახ. 162).</p>
+        </section>
+        <section class="so-slides">
+          <h2>პრეზენტაციები</h2>
+          <div>${slides.map(s => `<a href="#${s.id}-1"><i aria-hidden="true"></i><span>${esc(nameOf(s))}<small>${s.n} ${s.unit === 'გვ.' ? 'გვერდი' : 'სლაიდი'}</small></span></a>`).join('')}</div>
+        </section>
+      </main>
+      <div class="so-end"><button type="button" id="forget">${icon('trash')}კოდის წაშლა ამ მოწყობილობიდან</button></div>`);
+    d.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      location.hash = `${book.id}-${within(parseInt($('to').value, 10), book)}`;
+    };
+    $('forget').onclick = async () => {
+      if (!await sure('წაიშალოს კოდი ამ მოწყობილობიდან?', 'წყაროების გასახსნელად კოდი ხელახლა დაგჭირდებათ.', 'წაშლა')) return;
+      await drop('key:' + manifest.salt);
+      key = null;
+      lock();
+    };
+  }
+  // The question before the code is deleted: true only for the named button
+  function sure(question, text, yes) {
+    const box = $('sure');
+    box.innerHTML = `<h2 id="sure-title">${question}</h2><p>${text}</p><div><button type="button" class="btn">გაუქმება</button><button type="button" class="btn btn-del">${yes}</button></div>`;
+    box.returnValue = '';
+    box.querySelectorAll('button').forEach((b, i) => { b.onclick = () => box.close(i ? 'yes' : ''); });
+    box.showModal();
+    return new Promise(answer => { box.onclose = () => answer(box.returnValue === 'yes'); });
   }
   function lock() {
     document.title = 'წყაროები (დაკეტილია)';
-    const d = card(`<h1>შეიყვანე კოდი</h1>
-      <p>წიგნი და ლექტორის პრეზენტაციები საჯაროდ არ ქვეყნდება, ამიტომ გვერდები კოდით იხსნება. კოდი ამ მოწყობილობაზე ერთხელ გჭირდება.</p>
-      <p class="small">კოდი ან გამხსნელი ბმული ჯგუფელებისგან მიიღე. გამხსნელ ბმულზე დაჭერისას კოდის აკრეფა აღარ დაგჭირდება; ბმული აქაც შეგიძლია ჩასვა.</p>
-      <form><div class="row"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="კოდი" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="primary">გახსნა</button></div><p class="err" id="err" role="alert"></p></form>
-      <p class="small ask"><button type="button" class="link" id="ask" aria-expanded="false" aria-controls="askbox">მოითხოვე კოდი</button></p>
-      <div class="askbox small" id="askbox" hidden></div>`);
+    const d = card(`<main class="so-lock">
+      <h2>შეიყვანეთ კოდი</h2>
+      <p>წიგნი და ლექტორის პრეზენტაციები საჯაროდ არ ქვეყნდება, ამიტომ გვერდები კოდით იხსნება. კოდი ამ მოწყობილობაზე ერთხელ გჭირდებათ.</p>
+      <form>
+        <div class="so-code"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="კოდი" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="btn btn-main">გახსნა</button></div>
+        <p class="err" id="err" role="alert"></p>
+      </form>
+      <p class="small">კოდი ან გამხსნელი ბმული ჯგუფელებისგან მიიღეთ. ბმულის აქ ჩასმაც შეგიძლიათ.</p>
+      <button type="button" class="link" id="ask" aria-expanded="false" aria-controls="askbox">მოითხოვეთ კოდი</button>
+      <div class="askbox" id="askbox" hidden></div>
+    </main>`, true);
     const f = d.querySelector('form');
     const code = d.querySelector('#code');
     const err = d.querySelector('#err');
     code.focus();
     f.onsubmit = async e => {
       e.preventDefault();
-      err.textContent = 'ვამოწმებ…';
+      err.textContent = 'მოწმდება…';
       if (await unlock(code.value)) route();
-      else { err.textContent = 'კოდი არასწორია. შეამოწმე და თავიდან სცადე.'; code.select(); }
+      else { err.textContent = 'კოდი არასწორია. შეამოწმეთ და თავიდან სცადეთ.'; code.select(); }
     };
     const ask = d.querySelector('#ask');
     const box = d.querySelector('#askbox');
@@ -445,7 +1275,7 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
       ask.setAttribute('aria-expanded', String(!box.hidden));
     };
   }
-  // „მოითხოვე კოდი“: the address to write to for the code. Against address harvesters it is not in the
+  // „მოითხოვეთ კოდი“: the address to write to for the code. Against address harvesters it is not in the
   // page in any readable form, not even in parts: its letters are numbers (char code XOR 7, last letter
   // first), and they are put together only after a real tap, click or key press.
   const MAIL = [106, 104, 100, 41, 107, 110, 102, 106, 96, 71, 98, 125, 99, 102, 106, 102, 96, 125, 106, 102, 117, 114, 96];
@@ -453,14 +1283,14 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
   function fillAsk(box) {
     const mail = mailAddress();
     const p = document.createElement('p');
-    p.append('კოდის მისაღებად მოწერე: ');
+    p.append('კოდის მისაღებად მოგვწერეთ: ');
     const a = document.createElement('a');
     a.href = 'mailto:' + mail + '?subject=' + encodeURIComponent('წყაროების კოდი');
     a.textContent = mail;
     p.append(a);
     const copy = document.createElement('button');
     copy.type = 'button';
-    copy.className = 'copy';
+    copy.className = 'btn';
     copy.textContent = 'მისამართის კოპირება';
     copy.onclick = async () => {
       try {
@@ -468,7 +1298,7 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
         copy.textContent = 'დაკოპირდა ✓';
       } catch {
         getSelection().selectAllChildren(a);       // no clipboard access: select it for copying by hand
-        copy.textContent = 'მისამართი მონიშნულია, დააკოპირე';
+        copy.textContent = 'მისამართი მონიშნულია, დააკოპირეთ';
       }
       setTimeout(() => { copy.textContent = 'მისამართის კოპირება'; }, 2500);
     };
@@ -478,46 +1308,84 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
     if (!key) return lock();
     const t = parse(location.hash);
     if (t) view(t);
-    else library(location.hash.length > 1 ? 'ბმულში მითითებული გვერდი ვერ მოიძებნა. აირჩიე ფაილი.' : '');
+    else library(location.hash.length > 1 ? 'ბმულში მითითებული გვერდი ვერ მოიძებნა. აირჩიეთ ფაილი.' : '');
   }
 
-  /* ── controls ── */
-  const step = d => { const n = Math.min(cur.src.n, Math.max(1, cur.page + d)); goTo(n); title(n); };
-  $('prev').onclick = () => step(-1);
-  $('next').onclick = () => step(1);
-  $('home').onclick = () => { location.hash = ''; };
-  $('num').onchange = () => {
-    const n = parseInt($('num').value, 10);
-    if (n >= 1 && n <= cur.src.n) { $('num').blur(); goTo(n); title(n); } else $('num').value = cur.page;
-  };
-  let zoom = 1;
-  try { zoom = Math.min(2.5, Math.max(.6, +localStorage.getItem('wyaro_zoom') || 1)); } catch { /* no storage */ }
-  const setZoom = z => {
-    const keep = cur && cur.page;
+  /* ── controls of the reader ── */
+  let zoom = Math.min(2.5, Math.max(.6, +recall('wyaro_zoom') || 1));
+  function setZoom(z) {
     zoom = Math.min(2.5, Math.max(.6, z));
     document.documentElement.style.setProperty('--zoom', zoom);
-    try { localStorage.setItem('wyaro_zoom', zoom); } catch { /* no storage */ }
-    if (keep) goTo(keep);
-  };
-  $('less').onclick = () => setZoom(zoom - .15);
-  $('more').onclick = () => setZoom(zoom + .15);
+    keep('wyaro_zoom', zoom);
+    if (cur) turnTo(cur.page);
+  }
+  main.addEventListener('click', e => {
+    const b = e.target.closest('button, a');
+    if (!cur || !b) return;
+    if (b.dataset.turn) turnTo(cur.page + +b.dataset.turn);
+    if (b.dataset.zoom) setZoom(zoom + +b.dataset.zoom);
+    if (b.dataset.step && seek) showHit(seek.now + +b.dataset.step);
+    if (b.dataset.hit) showHit(+b.dataset.hit);
+    if (b.id === 'all') closeSeek();               // the sheet holds the sources again, not the found places
+    if (b.dataset.sheet) {
+      $('sheet-name').textContent = b.dataset.sheet;
+      $('sheet').showModal();
+    } else if (b.closest('#sheet')) $('sheet').close();
+    if (b.id === 'find') $('seek').hidden ? openSeek() : closeSeek();
+    if (b.id === 'seek-x') {
+      closeSeek();
+      $('find').focus();
+    }
+  });
+  main.addEventListener('click', e => { if (e.target.id === 'sheet') e.target.close(); });     // a press beside the sheet
+  main.addEventListener('change', e => {
+    if (!cur || !e.target.matches('.vw .num')) return;
+    e.target.blur();
+    turnTo(parseInt(e.target.value, 10) || cur.page);
+  });
+  let typing = 0;
+  main.addEventListener('input', e => {
+    if (e.target.id !== 'what') return;
+    clearTimeout(typing);
+    typing = setTimeout(() => seek ? look() : openSeek(), 180);
+  });
+  main.addEventListener('submit', e => {
+    if (e.target.id !== 'seek') return;
+    e.preventDefault();
+    if (matchMedia('(pointer: coarse)').matches) $('what').blur();           // the phone's keyboard goes away
+    else if (seek) showHit(seek.now + 1);
+  });
   document.addEventListener('keydown', e => {
-    if (!cur || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'ArrowRight') step(1);
-    else if (e.key === 'ArrowLeft') step(-1);
+    if (!cur || document.querySelector('dialog[open]')) return;
+    const inSeek = e.target.id === 'what';
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF' && !inSeek) {          // the browser's own search finds nothing in pictures
+      e.preventDefault();
+      openSeek();
+    }
+    if (inSeek && e.key === 'Enter' && e.shiftKey && seek) {
+      e.preventDefault();
+      showHit(seek.now - 1);
+    }
+    if (e.key === 'Escape' && !$('seek').hidden) {
+      closeSeek();
+      $('find').focus();
+    }
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowRight') turnTo(cur.page + 1);
+    if (e.key === 'ArrowLeft') turnTo(cur.page - 1);
   });
   addEventListener('hashchange', route);
-  // „უკან“ leads to the start page. A page opened from an explanation has a tab of its own: closing it shows the
-  // question again (a browser that refuses to close it follows the link).
+  // A page opened from an explanation has a tab of its own: „უკან“ closes it and shows the question again (a browser
+  // that refuses to close it follows the link).
   document.addEventListener('click', e => {
-    if (e.target.closest('.back') && history.length === 1 && document.referrer) window.close();
+    if (ownTab && e.target.closest('.back, .vw-back')) window.close();
   });
 
   /* ── start ── */
   (async () => {
-    document.documentElement.style.setProperty('--zoom', zoom);
+    setZoom(zoom);
     if (!window.isSecureContext || !crypto.subtle) {
-      card('<h1>გვერდი ვერ იხსნება</h1><p>ეს მისამართი დაცული არ არის. გახსენი https:// ბმულით.</p>');
+      card('<main class="so-lock"><h2>გვერდი ვერ იხსნება</h2><p>ეს მისამართი დაცული არ არის. გახსენით https:// ბმულით.</p></main>', true);
       return;
     }
     try {
@@ -525,7 +1393,7 @@ ul.lib span { color: var(--muted); white-space: nowrap; }
       if (!r.ok) throw new Error(r.status);
       manifest = await r.json();
     } catch {
-      card('<h1>ვერ ჩაიტვირთა</h1><p>შეამოწმე ინტერნეტი და გვერდი განაახლე.</p>');
+      card('<main class="so-lock"><h2>ვერ ჩაიტვირთა</h2><p>შეამოწმეთ ინტერნეტი და გვერდი განაახლეთ.</p></main>', true);
       return;
     }
     // unlock link: #k=<code>, or #k=<code>&<page address> (links of the study files); the code leaves the address bar at once

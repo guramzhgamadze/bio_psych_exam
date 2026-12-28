@@ -1,12 +1,11 @@
 // ============================================================
-// practice.js  —  Weak topics with reading advice, and tests made of one's own mistakes
-// Depends on: data.js (EXAMS), topics.js (TOPICS, TOPIC_OF), analytics.js, app.js
+// practice.js  —  What the student knows now, topic by topic, and tests made of one's own mistakes
+// Depends on: data.js (EXAMS), topics.js (TOPICS, TOPIC_OF), ui.js, app.js, analytics.js
 // ============================================================
 
-const PRACTICE   = 'practice';   // key of the running practice test in EXAMS
-const MAX_TESTS  = 30;           // questions in one practice test; the others wait for the next one
-const MAX_OPEN   = 10;
-const WEAK_SHOWN = 5;            // weak topics shown at once, the others are folded
+const PRACTICE  = 'practice';   // key of the running practice test in EXAMS
+const MAX_TESTS = 30;           // questions in one practice test; the others wait for the next one
+const MAX_OPEN  = 10;
 
 /* ── What the student knows now ─────────────────────────────────────────── */
 // The latest result of every question met in an exam, by bank id (one question may sit in several papers).
@@ -18,8 +17,7 @@ function knowledge() {
   [...sessions].sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(s => {
     const exam = EXAMS[s.examKey];
     if (!exam) return;
-    const picked = {};
-    (s.mcqResults || []).forEach(r => { picked[r.qId] = r.selected; });
+    const picked = pickedIn(s);
     exam.questions.forEach(q => {
       let ok = (s.openGrades || {})[q.id];
       if (q.type === 'mcq') ok = q.answer && q.id in picked ? mcqIsCorrect(picked[q.id], q.answer) : undefined;
@@ -42,13 +40,16 @@ function mistakesOf(known, group) {
   return known.filter(k => !k.ok && (k.missedIn.size ? k.missedIn : k.metIn).has(group));
 }
 
+const ofType  = (list, type) => list.filter(k => k.q.type === type);
+const tooMany = list => ofType(list, 'mcq').length > MAX_TESTS || ofType(list, 'open').length > MAX_OPEN;   // for one practice test
+
 /* ── Running a practice test ────────────────────────────────────────────── */
 // The engine runs it like an exam, but loadStats()/saveStats() then work on practice.stats (analytics.js):
 // the percentages, the history and a saved unfinished exam stay as they are.
 function startPractice(list, title, label) {
   // not practised yet first, then the longest ago; among equals the most often missed
   const byNeed = (a, b) => (a.drilled || 0) - (b.drilled || 0) || b.missed - a.missed;
-  const pick   = (type, max) => list.filter(k => k.q.type === type).sort(byNeed).slice(0, max);
+  const pick   = (type, max) => ofType(list, type).sort(byNeed).slice(0, max);
   const questions = [...pick('mcq', MAX_TESTS), ...pick('open', MAX_OPEN)].map((k, i) => ({ ...k.q, num: i + 1, note: null }));
   if (!questions.length) return;
   const points  = type => questions.filter(q => q.type === type).reduce((sum, q) => sum + q.score, 0);
@@ -81,14 +82,17 @@ function practiceResults(session) {
   return out;
 }
 
-function leavePractice() {
-  const s = practice.stats.sessions[0];
-  const ungraded = s ? computeReviewTotals(s, EXAMS[PRACTICE]).ungradedTyped : 0;
-  if (ungraded && !confirm(`${ungraded} ღია პასუხი არ შეგიფასებიათ და შეცდომების სიაში დარჩება. გახვიდეთ?`)) return;
+// Another page is asked for (route() in app.js). The practice test itself is never saved, so a written answer
+// that has no grade yet would be lost.
+async function leavePractice() {
+  const s    = practice.stats.sessions[0];
+  const left = s ? computeReviewTotals(s, EXAMS[PRACTICE]).ungradedTyped : 0;
+  if (left && !await ask({ title: 'გსურთ შეფასების გარეშე გასვლა?', text: `${left} ღია პასუხი შეფასებული არ არის. თუ გახვალთ, ეს პასუხები წაიშლება, კითხვები კი შეცდომების სიაში დარჩება.`, yes: 'გასვლა', no: 'დარჩენა' })) {
+    return history.pushState(null, '', `#result-${s.id}`);
+  }
   practice = null;
-  currentExamKey = null;
   delete EXAMS[PRACTICE];
-  closeReview();   // back to the statistics, with the mistakes counted anew
+  route();
 }
 
 /* ── The topics ─────────────────────────────────────────────────────────── */
@@ -104,45 +108,3 @@ function topicResults(known) {
 }
 
 const weakFirst = topics => topics.filter(t => t.bad).sort((a, b) => a.pct - b.pct || b.bad - a.bad);
-
-/* ── The panel on the statistics page ───────────────────────────────────── */
-function practicePanel() {
-  const known = knowledge();
-  const met   = new Set(known.flatMap(k => [...k.metIn]));
-  let tooMany = false;
-  const exams = examGroups().map(({ year }) => {
-    const list = mistakesOf(known, year);
-    const open = list.filter(k => k.q.type === 'open').length;
-    if (open > MAX_OPEN || list.length - open > MAX_TESTS) tooMany = true;
-    const sub = list.length ? `${list.length} კითხვა` : met.has(year) ? 'შეცდომა არ გაქვთ' : 'ჯერ არ გაგივლიათ';
-    return `<button class="pr-exam" onclick="startMistakes('${year}')"${list.length ? '' : ' disabled'}><strong>${year}</strong><span>${sub}</span></button>`;
-  }).join('');
-
-  const topics = topicResults(known);
-  const weak = weakFirst(topics).map(topicCard);
-  const line = (label, list) => list.length ? `<p class="pr-line"><strong>${label}</strong> ${list.map(t => t.title).join(' · ')}</p>` : '';
-
-  return `
-<div class="an-section-title" style="margin-top:28px">📝 შეცდომების ტესტი</div>
-<p class="pr-lead">აირჩიეთ, რომელი გამოცდის შეცდომებზე გსურთ ვარჯიში. ტესტში ის კითხვებია, რომლებსაც ბოლო ცდაზე არასწორად უპასუხეთ ან გამოტოვეთ.</p>
-<div class="pr-exams">${exams}</div>
-<p class="pr-line">სწორად ნაპასუხები კითხვა ამ სიიდან ამოდის. ვარჯიში გამოცდების შედეგებს არ ცვლის, სუსტ თემებში კი აისახება.${tooMany ? ` ერთ ტესტში მაქსიმუმ ${MAX_TESTS} ტესტური და ${MAX_OPEN} ღია კითხვაა, დანარჩენი შემდეგ ტესტში მოვა.` : ''}</p>
-
-<div class="an-section-title" id="weak-topics" style="margin-top:28px">🎯 სუსტი თემები: სად გიჭირთ და რა იმეცადინოთ</div>
-${weak.slice(0, WEAK_SHOWN).join('')}
-${weak.length > WEAK_SHOWN ? `<details class="pr-more"><summary>კიდევ ${weak.length - WEAK_SHOWN} თემა შეცდომებით</summary>${weak.slice(WEAK_SHOWN).join('')}</details>` : ''}
-${line('შეცდომა არ გაქვთ:', topics.filter(t => t.n && !t.bad))}
-${line('ჯერ არ შეგხვედრიათ:', topics.filter(t => !t.n))}`;
-}
-
-function topicCard(t) {
-  const color = pctColor(t.pct);
-  return `
-<div class="pr-topic">
-  <div class="pr-head"><span class="pr-name">${t.title}</span><span class="pr-pct" style="color:${color}">${t.pct}%</span></div>
-  ${pctBar(t.pct, color)}
-  <div class="pr-meta">${t.n} კითხვიდან ${t.n - t.bad} სწორი</div>
-  <div class="pr-read"><strong>📖 რა წაიკითხოთ</strong><ul>${t.read.map(r => `<li>${r.html}</li>`).join('')}</ul></div>
-  <button class="pr-go" onclick="startTopic(${t.i})">ვარჯიში ამ თემაზე</button>
-</div>`;
-}
